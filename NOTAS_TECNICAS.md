@@ -11,6 +11,7 @@ Web (después app) para que un grupo cierre **cuándo, dónde y a qué precio** 
 - 2026-12-06: **prototipo de diseño** (landing con demos interactivas), solo front, sin backend ni datos reales. Todo lo que se ve (findes, precios, restaurantes, nombres) es de ejemplo.
 
 - 2026-12-06: **recorrido de la app** (`app/index.html`): 43 pantallas clicables, del registro al plan cerrado, más los fallos.
+- 2026-12-07: la persona **acepta provisionalmente las 43 pantallas** del recorrido («de momento me parecen bien»). Pendiente: pantalla para «Prefiero que no» al pasar el cargo; flujos de Cena y Otro plan.
 
 ## Dónde está
 
