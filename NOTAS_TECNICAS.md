@@ -176,3 +176,10 @@ El servidor de vista previa de la app no pudo arrancar desde la carpeta `Desktop
 - Límites: son precios en caché de búsquedas recientes (ida y vuelta del mes, no del finde exacto); el tope del grupo es presupuesto total pero solo se compara con el vuelo. Códigos de ciudad (MIL, LON, PAR…) se traducen con un mapa corto. Pendiente: enlaces de afiliado (requieren el `marker` de Travelpayouts), alojamiento y precio del finde exacto.
 - Enlaces de afiliado (2026-12-07): cada precio enlaza a `https://www.aviasales.com{link}&marker=818326` (marker de Travelpayouts, público; el agente lo leyó del perfil y dijo «casi seguro»). SIN verificar que la comisión se registre (revisar en el panel de Travelpayouts tras un clic de prueba) ni el dominio aviasales.com vs .es. La pantalla avisa de que los enlaces pueden dar comisión.
 - UX: si un invitado escribe un nombre ya usado en «No estoy en la lista», se le explica que pida al organizador liberarlo.
+
+## Alojamiento (2026-12-07)
+
+- Fuentes: Travelpayouts cerró Hotellook (API desactivada el 20-10-2025, según su FAQ); Booking/Airbnb sin API abierta. Decisión (igual que restaurantes): sin precio de fuente; el grupo propone alojamientos (nombre, enlace opcional, precio TOTAL de la estancia) y vota. Enlaces de búsqueda a Booking y Airbnb con destino, fechas (sáb–dom, orientativas) y nº de personas; sin afiliación todavía.
+- Flujo: el organizador pulsa «Elegir este destino» en un destino con vuelos baratos → `plans.settings.chosen = {dest, name, date, cap, flight:[{o,price}]}` (por RLS, sin migración). Todos ven el destino y la sección Alojamiento; cada persona ve «Tu viaje ≈ tu vuelo + alojamiento/personas» y si cabe en el tope.
+- Migración 20261207140000: tablas `lodging` y `lodging_votes` (RLS solo organizador; invitados por funciones `add_lodging`, `vote_lodging`, `remove_lodging` con `auth_member` interna, solo ejecutable por el dueño de las funciones), y `get_plan_public` devuelve `lodging` con votos. Límite 15 alojamientos por plan.
+- El precio por persona divide entre TODAS las personas del plan (no solo las que respondieron). Pendiente: elegir alojamiento ganador, capitán que reserva y gastos.

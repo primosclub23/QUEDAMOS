@@ -142,7 +142,26 @@ async function guest(keepMsg){
       <button class="sec" id="copy">Copiar enlace</button>
       <h2>Personas</h2>${plan.members.map(m => `<div class="row"><span>${esc(m.name)} <small>${m.answered ? (!m.claimed && !m.is_organizer ? '✅ respondió · nombre liberado' : '✅ respondió') : m.claimed ? 'entró, sin responder' : 'sin entrar'}</small></span>${m.claimed && !m.is_organizer ? `<button class="sec" style="width:auto;margin:0;padding:8px 12px" data-free="${m.id}">Liberar</button>` : ''}</div>`).join('')}
       <div id="results"></div>` : '';
-  app.innerHTML = head + body + ownerBox + (session ? '<p style="margin-top:18px"><a href="' + base + '">‹ Mis planes</a></p>' : '');
+  const ch = plan.settings && plan.settings.chosen, N = plan.members.length;
+  const addDay = d => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + 1); return x.toISOString().slice(0, 10); };
+  const eur = c => (Math.round(c) / 100).toLocaleString('es-ES', { maximumFractionDigits: 2 }) + ' €';
+  let chosenHtml = '';
+  if (ch){
+    const q = encodeURIComponent(ch.name), d1 = ch.date, d2 = addDay(ch.date);
+    const myFlight = ch.flight && prev && prev.origin ? (ch.flight.find(x => x.o === prev.origin) || {}).price : null;
+    const lod = (plan.lodging || []).slice().sort((a, b) => b.votes.length - a.votes.length || a.total_cents - b.total_cents);
+    chosenHtml = `<h2>📍 Destino elegido: ${esc(ch.name)}</h2><p>${fmt(ch.date)} · ${N} personas${myFlight != null ? ' · tu vuelo ≈ ' + myFlight + ' €' : ''}</p>
+      <h2>🏠 Alojamiento</h2><p><small>No tenemos precios de alojamiento en directo: busca, pega aquí la opción y el precio total, y el grupo vota. Fechas de búsqueda orientativas (${fmt(d1)}–${fmt(d2)}), cámbialas en la web.</small></p>
+      <a href="https://www.booking.com/searchresults.es.html?ss=${q}&checkin=${d1}&checkout=${d2}&group_adults=${Math.min(N, 30)}" target="_blank" rel="noopener"><button class="sec">Buscar en Booking ↗</button></a>
+      <a href="https://www.airbnb.es/s/${q}/homes?checkin=${d1}&checkout=${d2}&adults=${N}" target="_blank" rel="noopener"><button class="sec">Buscar en Airbnb ↗</button></a>
+      ${lod.map(l => { const pp = l.total_cents / N, mine = me && l.votes.includes(me.member_id), by = plan.members.find(m => m.id === l.added_by);
+        const trip = myFlight != null ? myFlight * 100 + pp : null;
+        return `<div class="card"><b>${l.url ? `<a href="${esc(l.url)}" target="_blank" rel="noopener nofollow">${esc(l.title)} ↗</a>` : esc(l.title)}</b><br>
+          <small>${eur(l.total_cents)} en total · ${eur(pp)} por persona · propone ${esc(by ? by.name : '—')}${trip != null ? '<br>Tu viaje ≈ ' + eur(trip) + (ch.cap != null ? (trip <= ch.cap * 100 ? ' ✅ cabe en el tope de ' + ch.cap + ' €' : ' ⚠️ supera el tope de ' + ch.cap + ' €') : '') : ''}</small>
+          ${me ? `<div class="row" style="margin:8px 0 0"><button class="${mine ? '' : 'sec'}" style="margin:0" data-vote="${l.id}" data-on="${mine ? 0 : 1}">${mine ? '👍 Tu voto' : 'Votar'} · ${l.votes.length}</button>${(me && l.added_by === me.member_id) || owner ? `<button class="sec" style="width:auto;margin:0;padding:8px 12px" data-rmlod="${l.id}">Quitar</button>` : ''}</div>` : `<small><br>${l.votes.length} votos</small>`}</div>`; }).join('') || '<p>Aún no hay alojamientos propuestos.</p>'}
+      ${me ? `<h2>Proponer un alojamiento</h2><input id="ltitle" placeholder="Nombre (ej. Apartamento centro)" maxlength="80"><input id="lurl" placeholder="Enlace (opcional)" inputmode="url"><input id="ltotal" type="number" min="1" inputmode="decimal" placeholder="Precio TOTAL de la estancia, para todo el grupo (€)"><button id="ladd">Añadir alojamiento</button>` : '<p><small>Elige tu nombre arriba para votar y proponer.</small></p>'}`;
+  }
+  app.innerHTML = head + body + chosenHtml + ownerBox + (session ? '<p style="margin-top:18px"><a href="' + base + '">‹ Mis planes</a></p>' : '');
 
   app.querySelectorAll('[data-claim]').forEach(b => b.onclick = async () => {
     const { data, error } = await sb.rpc('claim_member', { p_token: token, p_member_id: b.dataset.claim });
@@ -183,6 +202,22 @@ async function guest(keepMsg){
       say('Guardado ✅ Puedes volver a cambiarlo.', true); guest(true);
     };
   }
+  const lcall = async (fn, args) => { const { error } = await sb.rpc(fn, { p_token: token, p_member_id: me.member_id, p_secret: me.secret, ...args }); if (error) { err(error); return false; } return true; };
+  app.querySelectorAll('[data-vote]').forEach(b => b.onclick = async () => { if (await lcall('vote_lodging', { p_lodging_id: b.dataset.vote, p_on: b.dataset.on === '1' })) guest(true); });
+  app.querySelectorAll('[data-rmlod]').forEach(b => b.onclick = async () => {
+    if (!confirm('¿Quitar este alojamiento?')) return;
+    const ok = owner ? !(await sb.from('lodging').delete().eq('id', b.dataset.rmlod)).error : await lcall('remove_lodging', { p_lodging_id: b.dataset.rmlod });
+    if (ok) guest(true);
+  });
+  const la = document.getElementById('ladd');
+  if (la) la.onclick = async () => {
+    const t = val('ltitle'), u = val('lurl'), tot = Number(document.getElementById('ltotal').value);
+    if (!t) return say('Ponle nombre al alojamiento.');
+    if (u && !/^https?:\/\//i.test(u)) return say('El enlace debe empezar por https://');
+    if (!(tot > 0)) return say('Pon el precio total de la estancia.');
+    say('Guardando…', true);
+    if (await lcall('add_lodging', { p_title: t, p_url: u || null, p_total_eur: tot })) { say('Añadido ✅', true); guest(true); }
+  };
   app.querySelectorAll('[data-free]').forEach(b => b.onclick = async () => {
     if (!confirm('¿Liberar este nombre? Esa persona podrá volver a elegirlo y recuperar sus respuestas.')) return;
     const { error } = await sb.from('members').update({ claim_hash: null, claimed_at: null }).eq('id', b.dataset.free);
@@ -206,7 +241,7 @@ async function guest(keepMsg){
       ? originsHtml + `<h2>Resultado hasta ahora</h2>` + rows.map(r => `<div class="card"${r === best && best.si.length ? ' style="outline:2px solid var(--lime)"' : ''}><b>${fmt(r.d)}</b> · ${r.si.length} pueden${r.qz.length ? ` + ${r.qz.length} quizá` : ''}${r === best && best.si.length ? ' · ⭐ mejor opción' : ''}<br><small>${r.si.length ? 'Puede: ' + esc(r.si.join(', ')) : 'Nadie puede seguro'}${r.qz.length ? '<br>Quizá: ' + esc(r.qz.join(', ')) : ''}</small></div>`).join('')
         + `<p>Tope del grupo: ${caps.length ? Math.min(...caps) + ' € por persona (el más bajo)' : 'sin límite'}</p>`
       : '<p>Aún no ha respondido nadie.</p>';
-    if (isTrip && Object.keys(byO).length && best && best.si.length) flightIdeas(byO, best.d, caps.length ? Math.min(...caps) : null, plan);
+    if (isTrip && Object.keys(byO).length && best && best.si.length) flightIdeas(byO, best.d, caps.length ? Math.min(...caps) : null, plan, owner.id);
   }
 }
 
@@ -216,7 +251,7 @@ const METRO = { MIL:'Milán', LON:'Londres', PAR:'París', ROM:'Roma', NYC:'Nuev
 const placeName = c => METRO[c] || ((AIR || []).find(x => x[0] === c) || [])[2] || c;
 
 // Destinos más baratos para todo el grupo (precios en caché de Aviasales vía función de Supabase).
-async function flightIdeas(byO, bestDate, cap, plan){
+async function flightIdeas(byO, bestDate, cap, plan, planId){
   const box = document.createElement('div'); box.id = 'flights';
   box.innerHTML = '<h2>✈️ Destinos con vuelos baratos</h2><p>Buscando precios…</p>';
   document.getElementById('results').appendChild(box);
@@ -235,9 +270,16 @@ async function flightIdeas(byO, bestDate, cap, plan){
       return { d, per, total: per.reduce((a, x) => a + x.price * x.n, 0), max: Math.max(...per.map(x => x.price)) };
     }).sort((a, b) => a.total - b.total).slice(0, 5);
     box.innerHTML = '<h2>✈️ Destinos con vuelos baratos</h2>' + (rows.length
-      ? rows.map(r => `<div class="card"><b>${esc(placeName(r.d))}</b> · ${r.total} € entre todos<br><small>${r.per.map(x => `${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener sponsored">` : ''}${esc(airName(x.o))}: ${x.price} € ida y vuelta${x.url ? ' ↗</a>' : ''}`).join(' · ')}</small>${cap != null ? `<br><small>${r.max <= cap ? '✅ El vuelo cabe en el tope de ' + cap + ' €' : '⚠️ Supera el tope de ' + cap + ' € por persona'}</small>` : ''}</div>`).join('')
+      ? rows.map(r => `<div class="card"><b>${esc(placeName(r.d))}</b>${plan.settings.chosen && plan.settings.chosen.dest === r.d ? ' ✅ elegido' : ''} · ${r.total} € entre todos<br><small>${r.per.map(x => `${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener sponsored">` : ''}${esc(airName(x.o))}: ${x.price} € ida y vuelta${x.url ? ' ↗</a>' : ''}`).join(' · ')}</small>${cap != null ? `<br><small>${r.max <= cap ? '✅ El vuelo cabe en el tope de ' + cap + ' €' : '⚠️ Supera el tope de ' + cap + ' € por persona'}</small>` : ''}<button class="sec" style="margin:10px 0 0" data-pick="${r.d}">Elegir este destino</button></div>`).join('')
         + '<p><small>Precios orientativos de ida y vuelta en ' + fmtMonth(month) + ', de búsquedas recientes. Se confirman al reservar. Los enlaces llevan a Aviasales y pueden dar una comisión a ¿Quedamos? sin coste para ti.</small></p>'
       : '<p>No hay destinos con vuelo desde todos los aeropuertos en ese mes. Prueba otra fecha o más cerca.</p>');
+    box.querySelectorAll('[data-pick]').forEach(b => b.onclick = async () => {
+      const r = rows.find(x => x.d === b.dataset.pick);
+      const chosen = { dest: r.d, name: placeName(r.d), date: bestDate, cap, flight: r.per.map(x => ({ o: x.o, price: x.price })) };
+      const { error } = await sb.from('plans').update({ settings: { ...plan.settings, chosen } }).eq('id', planId);
+      if (error) return err(error);
+      say('Destino elegido ✅ Tus amigos ya lo ven.', true); guest(true);
+    });
   } catch (e) { box.innerHTML = '<h2>✈️ Destinos con vuelos baratos</h2><p>No hemos podido consultar los precios ahora (' + esc(e.message) + ').</p>'; }
 }
 const fmtMonth = m => new Date(m + '-15T12:00:00').toLocaleDateString('es-ES', { month:'long', year:'numeric' });
