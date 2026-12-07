@@ -143,3 +143,10 @@ El servidor de vista previa de la app no pudo arrancar desde la carpeta `Desktop
 - Auth > URL Configuration: Site URL y redirect = https://primosclub23.github.io/QUEDAMOS/app/ (más http://127.0.0.1:4174 para pruebas).
 - Verificado: la página carga sin errores de consola. NO verificado: envío y verificación reales del código (depende de SMTP/plantilla).
 - Login verificado de extremo a extremo (2026-12-07): código de 8 cifras por Resend en ~3 s y sesión iniciada. Limitación: sin dominio verificado en Resend solo se envía a la cuenta propietaria; para amigos hace falta dominio propio.
+
+## Primer corte real conectado (2026-12-07)
+
+- `app/plan.html` (una página, dos modos): sin `?t=` = organizador (necesita sesión): crea plan (tipo, nombre, su nombre, amigos, sábados propuestos) con `create_plan`, ve «Tus planes». Con `?t=TOKEN` = invitado/vista del plan: `get_plan_public` → elige su nombre (`claim_member`) o se une (`join_plan`) → marca Puedo/Quizá/No por día y tope opcional (`submit_response`). El organizador además ve el enlace y el resultado (consulta directa por RLS) con tope del grupo = el más bajo.
+- El secreto del invitado se guarda en `localStorage` (`quedamos:<token>`); si `submit_response` dice que no puede comprobar quién es, se borra y vuelve a elegir nombre.
+- `answers` = `{days:{AAAA-MM-DD:'si'|'qz'|'no'}, budget:number|null}`. Solo fechas y presupuesto: aeropuerto, vuelos, restaurantes, capitán y gastos siguen solo en el prototipo.
+- Verificado: carga sin errores; enlace falso → «Enlace no válido» (RPC real); sin sesión → pide entrar. NO verificado: crear plan, claim y responder con datos reales (requiere sesión por código de email).

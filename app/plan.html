@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Plan · ¿Quedamos?</title>
+<style>
+  :root{--ink:#14110f;--paper:#f6f2ea;--lime:#c8f25c;--coral:#ff6b4a;--card:#221d1a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:var(--paper);font:16px/1.4 system-ui,-apple-system,sans-serif;padding:20px;min-height:100dvh}
+  main{max-width:420px;margin:0 auto}
+  h1{font-size:26px;margin:0 0 6px} h2{font-size:17px;margin:22px 0 8px}
+  p{margin:0 0 14px;opacity:.78}
+  input,select,textarea,button{width:100%;font:inherit;border-radius:14px;border:0;padding:13px 15px;color:var(--paper);background:#2a2420;margin-bottom:10px}
+  textarea{min-height:78px;resize:vertical}
+  button{background:var(--lime);color:var(--ink);font-weight:700;cursor:pointer}
+  button.sec{background:#2a2420;color:var(--paper);font-weight:500}
+  button[disabled]{opacity:.5}
+  .card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px}
+  .row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .row>span:first-child{flex:1}
+  .seg{display:flex;gap:4px}.seg label{margin:0}
+  .seg input{display:none}
+  .seg span{display:block;padding:8px 10px;border-radius:10px;background:#2a2420;font-size:14px;cursor:pointer}
+  .seg input:checked+span.si{background:var(--lime);color:var(--ink)}
+  .seg input:checked+span.qz{background:#f5c26b;color:var(--ink)}
+  .seg input:checked+span.no{background:var(--coral);color:var(--ink)}
+  .chk{display:flex;gap:10px;align-items:center;margin:0 0 6px}.chk input{width:auto;margin:0}
+  #msg{min-height:22px;color:var(--coral);font-size:14px;margin-top:6px}.ok{color:var(--lime)!important}
+  .bar{height:8px;border-radius:6px;background:#2a2420;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--lime)}
+  small{opacity:.65} a{color:var(--lime)} [hidden]{display:none!important}
+</style>
+</head>
+<body><main id="app"><p>Cargando…</p></main><div id="msg" style="max-width:420px;margin:0 auto" role="status"></div>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+// Clave PÚBLICA (publishable): segura en el navegador; la protección son las reglas RLS y las funciones.
+const sb = createClient('https://ktjznpttoxngiowcsmym.supabase.co', 'sb_publishable_zqkQxFMRUfU4gYKi4qoqhA_BzqAPxdf');
+const app = document.getElementById('app'), msg = document.getElementById('msg');
+const say = (t, ok) => { msg.textContent = t || ''; msg.className = ok ? 'ok' : ''; };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const token = new URLSearchParams(location.search).get('t');
+const base = location.origin + location.pathname;
+const fmt = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-ES', { weekday:'short', day:'numeric', month:'short' });
+const KINDS = { escapada:'Escapada', cena:'Cena', otro:'Otro plan' };
+const err = e => say((e && e.message) || 'Algo ha fallado.');
+
+function weekends(n = 8){
+  const out = [], d = new Date(); d.setHours(12,0,0,0);
+  d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7));
+  for (let i = 0; i < n; i++){ out.push(d.toISOString().slice(0,10)); d.setDate(d.getDate() + 7); }
+  return out;
+}
+
+/* ───────── Organizador ───────── */
+async function organizer(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if (!session){ app.innerHTML = '<h1>¿Quedamos?</h1><p>Entra para crear un plan.</p><a href="acceso.html"><button>Entrar con código</button></a>'; return; }
+  const { data: plans } = await sb.from('plans').select('name,kind,link_token,status,created_at').order('created_at', { ascending:false });
+  const mine = (plans || []).map(p => `<a href="?t=${p.link_token}"><div class="card"><b>${esc(p.name)}</b><br><small>${KINDS[p.kind]} · ${p.status === 'collecting' ? 'recogiendo respuestas' : p.status}</small></div></a>`).join('');
+  app.innerHTML = `<h1>Nuevo plan</h1><p>${esc(session.user.email)}</p>
+    <select id="kind"><option value="escapada">Escapada</option><option value="cena">Cena</option><option value="otro">Otro plan</option></select>
+    <input id="name" placeholder="Nombre del plan (ej. Escapada de verano)" maxlength="80">
+    <input id="me" placeholder="Tu nombre" maxlength="40">
+    <textarea id="friends" placeholder="Amigos, uno por línea o separados por comas"></textarea>
+    <h2>¿Qué días proponéis?</h2>
+    ${weekends().map(d => `<label class="chk"><input type="checkbox" value="${d}" checked> sábado ${fmt(d)}</label>`).join('')}
+    <button id="go" style="margin-top:10px">Crear y conseguir enlace</button>
+    <button class="sec" id="out">Cerrar sesión</button>
+    ${mine ? '<h2>Tus planes</h2>' + mine : ''}`;
+  document.getElementById('out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+  document.getElementById('go').onclick = async () => {
+    const name = val('name'), me = val('me');
+    const friends = val('friends').split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+    const dates = [...app.querySelectorAll('.chk input:checked')].map(i => i.value);
+    if (!name) return say('Ponle un nombre al plan.');
+    if (!me) return say('Escribe tu nombre.');
+    if (!dates.length) return say('Marca al menos un día.');
+    if (new Set(friends.concat(me).map(s => s.toLowerCase())).size !== friends.length + 1) return say('Hay nombres repetidos.');
+    say('Creando…');
+    const { data, error } = await sb.rpc('create_plan', { p_kind: val('kind'), p_name: name, p_settings: { dates }, p_organizer_name: me, p_friends: friends });
+    if (error) return err(error);
+    location.href = '?t=' + data.link_token;
+  };
+}
+const val = id => document.getElementById(id).value.trim();
+
+/* ───────── Invitado / vista del plan ───────── */
+const keyOf = t => 'quedamos:' + t;
+const saved = () => { try { return JSON.parse(localStorage.getItem(keyOf(token))); } catch { return null; } };
+
+async function guest(){
+  const { data: plan, error } = await sb.rpc('get_plan_public', { p_token: token });
+  if (error) return err(error);
+  if (!plan){ app.innerHTML = '<h1>Enlace no válido</h1><p>Pídele a quien organiza que te lo vuelva a mandar.</p>'; return; }
+  const dates = (plan.settings && plan.settings.dates) || [];
+  const me = saved();
+  const { data:{ session } } = await sb.auth.getSession();
+  let owner = null;
+  if (session){ const r = await sb.from('plans').select('id').eq('link_token', token).maybeSingle(); if (r.data) owner = r.data; }
+  const answered = plan.members.filter(m => m.answered).length;
+  const head = `<h1>${esc(plan.name)}</h1><p>${KINDS[plan.kind]} · ${answered} de ${plan.members.length} han respondido</p>
+    <div class="bar"><i style="width:${Math.round(100 * answered / plan.members.length)}%"></i></div>`;
+
+  let body = '';
+  if (!me){
+    const free = plan.members.filter(m => !m.claimed);
+    body = `<h2>¿Quién eres?</h2>` +
+      (free.map(m => `<button class="sec" data-claim="${m.id}">${esc(m.name)}</button>`).join('') || '<p>Ya están todos los nombres elegidos.</p>') +
+      `<h2>¿No estás en la lista?</h2><input id="newname" placeholder="Tu nombre" maxlength="40"><button class="sec" id="join">Unirme</button>`;
+  } else {
+    const mem = plan.members.find(m => m.id === me.member_id);
+    body = `<h2>Hola, ${esc(mem ? mem.name : '')}</h2><p>Marca cuándo puedes.</p><div id="days"></div>
+      <input id="budget" type="number" min="0" inputmode="numeric" placeholder="Tope por persona en € (opcional)">
+      <button id="save">Guardar mis respuestas</button>`;
+  }
+  const ownerBox = owner ? `<h2>Enlace para tus amigos</h2><div class="card"><small id="lnk">${esc(base + '?t=' + token)}</small></div>
+      <button class="sec" id="copy">Copiar enlace</button><div id="results"></div>` : '';
+  app.innerHTML = head + body + ownerBox + (session ? '<p style="margin-top:18px"><a href="' + base + '">‹ Mis planes</a></p>' : '');
+
+  app.querySelectorAll('[data-claim]').forEach(b => b.onclick = async () => {
+    const { data, error } = await sb.rpc('claim_member', { p_token: token, p_member_id: b.dataset.claim });
+    if (error) return err(error);
+    localStorage.setItem(keyOf(token), JSON.stringify({ member_id: b.dataset.claim, secret: data })); guest();
+  });
+  const j = document.getElementById('join');
+  if (j) j.onclick = async () => {
+    const n = val('newname'); if (!n) return say('Escribe tu nombre.');
+    const { data, error } = await sb.rpc('join_plan', { p_token: token, p_name: n });
+    if (error) return err(error);
+    localStorage.setItem(keyOf(token), JSON.stringify({ member_id: data.member_id, secret: data.secret })); guest();
+  };
+  if (me){
+    document.getElementById('days').innerHTML = dates.map(d => `<div class="row"><span>${fmt(d)}</span><div class="seg">
+      ${[['si','Puedo'],['qz','Quizá'],['no','No']].map(([c,l]) => `<label><input type="radio" name="d${d}" value="${c}"><span class="${c}">${l}</span></label>`).join('')}</div></div>`).join('');
+    document.getElementById('save').onclick = async () => {
+      const days = {}; let missing = 0;
+      dates.forEach(d => { const r = app.querySelector(`input[name="d${d}"]:checked`); if (r) days[d] = r.value; else missing++; });
+      if (missing) return say(`Te faltan ${missing} día${missing > 1 ? 's' : ''} por marcar.`);
+      const b = document.getElementById('budget').value;
+      say('Guardando…');
+      const { error } = await sb.rpc('submit_response', { p_token: token, p_member_id: me.member_id, p_secret: me.secret, p_answers: { days, budget: b === '' ? null : Number(b) } });
+      if (error){ if (/comprobar/i.test(error.message)) localStorage.removeItem(keyOf(token)); return err(error); }
+      say('Guardado ✅ Puedes volver a cambiarlo.', true); setTimeout(guest, 900);
+    };
+  }
+  if (owner){
+    document.getElementById('copy').onclick = async () => { await navigator.clipboard.writeText(base + '?t=' + token); say('Enlace copiado.', true); };
+    const { data: ms } = await sb.from('members').select('id,name,responses(answers)').eq('plan_id', owner.id);
+    const rs = (ms || []).filter(m => m.responses && m.responses.answers && m.responses.answers.days);
+    const rows = dates.map(d => {
+      const si = rs.filter(m => m.responses.answers.days[d] === 'si').map(m => m.name);
+      const qz = rs.filter(m => m.responses.answers.days[d] === 'qz').map(m => m.name);
+      return { d, si, qz };
+    }).sort((a, b) => b.si.length - a.si.length || b.qz.length - a.qz.length);
+    const caps = rs.map(m => m.responses.answers.budget).filter(x => x != null);
+    document.getElementById('results').innerHTML = rs.length
+      ? `<h2>Resultado hasta ahora</h2>` + rows.map(r => `<div class="card"><b>${fmt(r.d)}</b> · ${r.si.length} pueden${r.qz.length ? ` + ${r.qz.length} quizá` : ''}<br><small>${esc(r.si.join(', ') || '—')}</small></div>`).join('')
+        + `<p>Tope del grupo: ${caps.length ? Math.min(...caps) + ' € por persona (el más bajo)' : 'sin límite'}</p>`
+      : '<p>Aún no ha respondido nadie.</p>';
+  }
+}
+
+(token ? guest() : organizer()).catch(err);
+</script>
+</body>
+</html>
