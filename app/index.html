@@ -250,6 +250,12 @@ a{color:inherit;text-decoration:none}
 .sug{display:flex;flex-direction:column;gap:8px;margin-bottom:10px;width:100%;text-align:left}
 .sug button{padding:14px;border-radius:18px;background:#fff;border:2px solid rgba(14,11,20,.1);text-align:left;width:100%;transition:all .25s var(--ease)}.sug button:first-child{border-color:var(--ink);background:#F3FFB8}
 .sug b{display:block;font-size:.98rem;letter-spacing:-.015em}.sug small{opacity:.65;font-size:.78rem;line-height:1.25;display:block;margin-top:2px}
+.air.tight{gap:6px}.air.tight button{min-height:50px}.air button.done{opacity:.5}
+.addrow{display:flex;gap:8px;margin-bottom:8px}.addrow input{flex:1;min-width:0;height:56px;border-radius:16px;border:2px solid rgba(14,11,20,.14);background:#fff;padding:0 16px;font-size:1.02rem;font-weight:600;outline:0;transition:border-color .2s,box-shadow .2s}.addrow input:focus{border-color:var(--ink);box-shadow:0 0 0 4px rgba(215,255,61,.6)}
+.addb{min-width:86px;border-radius:16px;background:var(--ink);color:var(--lime);font-weight:800;font-size:.95rem}.addb:active{transform:scale(.96)}
+.fchs{display:flex;flex-wrap:wrap;gap:7px;margin:2px 0 8px;max-height:150px;overflow:auto}.fch{display:inline-flex;align-items:center;gap:8px;padding:5px 5px 5px 5px;border-radius:99px;background:#fff;border:2px solid rgba(14,11,20,.12);font-weight:700;font-size:.9rem}.fch .av{border:0}.fch .x.st{background:var(--lime);color:var(--ink)}.fch .x{width:30px;height:30px;border-radius:50%;background:rgba(14,11,20,.08);font-size:1.15rem;line-height:1;display:grid;place-items:center}
+button.srch{cursor:pointer;background:none}
+.ppl{min-height:0;overflow:auto;flex:0 1 auto}
 .cin{position:absolute;inset:0;opacity:0;width:100%;height:100%}
 .cbs{display:flex;gap:7px;position:relative;margin:6px 0 10px}.cb{flex:1;height:60px;border-radius:14px;border:2px solid rgba(14,11,20,.15);background:#fff;display:grid;place-items:center;font-size:1.6rem;font-weight:800}.cb.f{border-color:var(--ink)}.cb.bad{border-color:var(--err);background:#FFF1ED;color:var(--err);animation:shk .4s}
 @keyframes shk{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
@@ -304,9 +310,9 @@ const FR=[[C.coral,'L','Lucía'],[C.lilac,'M','Marta'],[C.lime,'C','Carla'],[C.s
 
 /* ---------- piezas ---------- */
 const sb=()=>`<div class="sb"><b>9:41</b><span class="sig"><i></i><i></i><i></i></span></div>`;
-const tb=(o={})=>`<div class="tb">${o.back===false?'<span class="sp"></span>':'<button class="bk" data-back aria-label="Atrás">‹</button>'}${o.of?`<div class="pg" role="img" aria-label="Paso ${o.step} de ${o.of}">${Array.from({length:o.of},(_,i)=>`<i class="${i<o.step?'on':''}"></i>`).join('')}</div>`:'<span></span>'}<span class="sp"></span></div>`;
+const tb=(o={})=>`<div class="tb">${o.back===false?'<span class="sp"></span>':'<button class="bk" data-back aria-label="Atrás"><svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2 2 10l8 8"/></svg></button>'}${o.of?`<div class="pg" role="img" aria-label="Paso ${o.step} de ${o.of}">${Array.from({length:o.of},(_,i)=>`<i class="${i<o.step?'on':''}"></i>`).join('')}</div>`:'<span></span>'}<span class="sp"></span></div>`;
 const H=(t,s)=>`<div class="hd"><h2>${t}</h2>${s?`<p>${s}</p>`:''}</div>`;
-const B=(t,o={})=>`<button class="bp ${o.c||''}" ${o.go?`data-go="${o.go}"`:''} ${o.act?`data-act="${o.act}"`:''}>${t}</button>`;
+const B=(t,o={})=>`<button class="bp ${o.c||''}" ${o.go?`data-go="${o.go}"`:''} ${o.act?`data-act="${o.act}"`:''} ${o.x||''}>${t}</button>`;
 const L=(t,go,x='')=>`<button class="lk" data-go="${go}" ${x}>${t}</button>`;
 const sw=(S)=>`<div class="cols" role="group" aria-label="Color">${COLORS.map(c=>`<button class="sw" style="--c:${c}" data-color="${c}" aria-pressed="${S.color===c}" aria-label="Color"></button>`).join('')}</div>`;
 const airList=S=>`<div class="air" role="radiogroup">${AIR.slice(0,4).map(a=>`<button data-air="${a[0]}" aria-pressed="${S.air===a[0]}"><span class="code">${a[0]}</span><span>${a[1]}<small>${a[2]}</small></span><span class="rd"></span></button>`).join('')}<div class="srch">＋ Buscar otro aeropuerto</div></div>`;
@@ -325,26 +331,29 @@ const LANES=[
  ['E','Cuando algo sale mal','Cada fallo tiene su pantalla y siempre ofrece una salida.']
 ];
 
-add('a1','A','Bienvenida','Una sola promesa y un solo botón. Quien llega con un enlace de un amigo no pasa por aquí: va directo a la invitación.',S=>`${sb()}<div class="wel"><span class="bl"></span><span class="bl2"></span><span class="lg"><i>¿</i>Quedamos<i>?</i></span><h1>Que esta<br>vez <em>sí.</em></h1><p>Pasa un enlace. Cada uno marca lo suyo. Nosotros cuadramos fecha, sitio y precio.</p></div><div class="bot">${B('Empezar',{go:'a2'})}${L('Ya tengo cuenta','a2')}</div>`);
+add('a1','A','Bienvenida','Dos caminos claros desde el principio: crear cuenta o iniciar sesión, cada uno con su pantalla. Quien llega con un enlace de un amigo no pasa por aquí: va directo a la invitación y no necesita cuenta.',S=>`${sb()}<div class="wel"><span class="bl"></span><span class="bl2"></span><span class="lg"><i>¿</i>Quedamos<i>?</i></span><h1>Que esta<br>vez <em>sí.</em></h1><p>Pasa un enlace. Cada uno marca lo suyo. Nosotros cuadramos fecha, sitio y precio.</p></div><div class="bot">${B('Crear cuenta',{go:'a2'})}${B('Iniciar sesión',{c:'ghost',go:'a2b'})}</div>`);
 
-add('a2','A','Crear cuenta o entrar','Sin contraseñas que olvidar: Apple, Google o un código por email. Entrar y crear cuenta son lo mismo, así nadie se equivoca de botón.',S=>`${sb()}${tb({back:false})}${H('Entra en 20 segundos','Sin contraseñas. Te mandamos un código.')}
-<div class="stack"><button class="sso" data-go="a4"><span class="ic"></span>Continuar con Apple</button><button class="sso" data-go="a4"><span class="ic g">G</span>Continuar con Google</button></div>
+const acct=(S,m)=>{const su=m==='signup';const e=S.acctErr;const bad=S.emailErr||e;return `${sb()}${tb({})}${H(su?'Crea tu cuenta':'Bienvenido de nuevo',su?'Sin contraseñas. En 20 segundos.':'Entra como lo hiciste al crearla.')}
+<div class="stack"><button class="sso" data-go="${su?'a4':'a7'}"><span class="ic"></span>${su?'Registrarme':'Entrar'} con Apple</button><button class="sso" data-go="${su?'a4':'a7'}"><span class="ic g">G</span>${su?'Registrarme':'Entrar'} con Google</button></div>
 <div class="or"><span>o con tu email</span></div>
-<label class="fld ${S.emailErr?'bad':''}"><span>Tu email</span><input data-bind="email" type="email" inputmode="email" autocomplete="email" placeholder="tu@email.com" value="${S.email}"></label>
+<label class="fld ${bad?'bad':''}"><span>Tu email</span><input data-bind="email" type="email" inputmode="email" autocomplete="email" placeholder="tu@email.com" value="${S.email}"></label>
 ${S.emailErr?`<p class="er" role="alert">Parece que falta algo. ¿Querías decir <button class="fix" data-act="fixmail">ana@gmail.com</button>?</p>`:''}
-<div class="bot">${B('Continuar',{act:'mail'})}<p class="tiny">Al continuar aceptas las condiciones y la política de privacidad.</p></div>`,{tip:'Borra la @ del email y pulsa Continuar para ver el error.'});
-
+${e==='exists'?`<p class="er" role="alert">Ya hay una cuenta con este email. <button class="fix" data-act="tologin">Iniciar sesión con él</button></p>`:''}
+${e==='missing'?`<p class="er" role="alert">No encontramos una cuenta con este email. <button class="fix" data-act="tosignup">Crear cuenta con él</button></p>`:''}
+<div class="bot">${B(su?'Crear cuenta':'Entrar',{act:'mail',x:`data-mode="${m}"`})}${su?`<button class="lk" data-go="a2b">¿Ya tienes cuenta? Iniciar sesión</button><p class="tiny">Al crear tu cuenta aceptas las condiciones y la política de privacidad.</p>`:`<button class="lk" data-go="a2">¿No tienes cuenta? Crear una</button>`}</div>`};
+add('a2','A','Crear cuenta','Sin contraseñas que olvidar: Apple, Google o un código por email. Aquí solo se crea cuenta; para quien ya tiene, hay otra pantalla. Si el email ya existe, no da error: ofrece iniciar sesión con él.',S=>acct(S,'signup'),{tip:'Borra la @ del email, o escribe marta@email.com, y pulsa Crear cuenta.'});
+add('a2b','A','Iniciar sesión','Mismo diseño que crear cuenta para que sea familiar, pero sin pedir nombre ni aeropuerto: al entrar se va directo a tus planes. Si el email no existe, ofrece crear la cuenta con él.',S=>acct(S,'login'),{tip:'Escribe un email que no exista (nuevo@email.com) y pulsa Entrar.'});
 add('a3','A','Código del email','El código se escribe solo en el móvil (autorrelleno). Si falla, dice cuántos intentos quedan y deja reenviar sin salir de la pantalla.',S=>{const bad=S.codeErr;return `${sb()}${tb()}${H('Mira tu email','Te hemos mandado un código de 6 cifras a <b>'+S.email+'</b>')}
 ${!S.code?`<button class="pastec" data-act="paste">Pegar código detectado · 482917</button>`:''}
 <div class="cbs"><input class="cin" data-bind="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="Código de 6 cifras" value="${S.code}">${[0,1,2,3,4,5].map(i=>`<span class="cb ${S.code[i]?'f':''} ${bad?'bad':''}">${S.code[i]||''}</span>`).join('')}</div>
 ${bad?`<p class="er" role="alert">${bad==='short'?'Faltan cifras: escribe las 6 que te llegaron por email.':'Ese código no es correcto. Te quedan 2 intentos.'}</p>`:`<p class="hnt">¿No llega? Revisa spam. Puedes pedir otro en 0:28.</p>`}
-<div class="bot">${B('Verificar',{act:'code'})}${bad?`<button class="lk" data-act="resend">Enviar otro código</button>`:L('Cambiar de email','a2')}</div>`},{tip:'Pulsa «Pegar código detectado» o escribe 000000 para ver el error.'});
+<div class="bot">${B('Verificar',{act:'code'})}${bad?`<button class="lk" data-act="resend">Enviar otro código</button>`:L('Cambiar de email',S.mode==='login'?'a2b':'a2')}</div>`},{tip:'Pulsa «Pegar código detectado» o escribe 000000 para ver el error.'});
 
-add('a4','A','Tu nombre','Un solo dato: cómo te llaman. Si vienes de Apple o Google ya viene puesto. El color te identifica en las listas.',S=>`${sb()}${tb()}${H('¿Cómo te llaman tus amigos?','Es lo que verán en el plan.')}
+add('a4','A','Tu nombre','Solo tu nombre. Nada de amigos todavía: cada plan tiene su propia gente (con unos te apetece un plan y con otros otro), así que los amigos se eligen al crear cada plan. Si vienes de Apple o Google, el nombre ya viene puesto.',S=>`${sb()}${tb()}${H('¿Cómo te llamas?','Es el nombre que verán tus amigos en cada plan.')}
 <label class="fld ${S.nameErr?'bad':''}"><span>Tu nombre</span><input data-bind="name" type="text" autocomplete="given-name" placeholder="Tu nombre" value="${S.name}"></label>
 ${S.nameErr?`<p class="er" role="alert">Escribe tu nombre para seguir.</p>`:''}
 <div class="lab">Tu color</div>${sw(S)}
-<div class="me-prev">${av(S.color,ini(S.name),52)}<div><b>${S.name.trim()||'Tu nombre'}</b><small>Así saldrás en el grupo</small></div></div>
+<div class="me-prev">${av(S.color,ini(S.name),52)}<div><b>${S.name.trim()||'Tu nombre'}</b><small>Así saldrás en los planes</small></div></div>
 <div class="bot">${B('Siguiente',{act:'name',go:'a5',c:S.name.trim()?'':'off'})}</div>`,{tip:'Borra el nombre y pulsa Siguiente.'});
 
 add('a5','A','Tu aeropuerto','Lo detectamos por ti y solo tienes que confirmarlo. Se guarda para todos tus planes, y en cada plan se puede cambiar.',S=>`${sb()}${tb()}${H('¿Desde qué aeropuerto sueles volar?','Lo usaremos para buscar tus vuelos. Podrás cambiarlo en cada plan.')}
@@ -352,34 +361,47 @@ add('a5','A','Tu aeropuerto','Lo detectamos por ti y solo tienes que confirmarlo
 <div class="bot">${B('Guardar y seguir',{go:'a6'})}</div>`);
 
 add('a6','A','Inicio (sin planes)','Una pantalla vacía nunca se queda vacía: explica qué hacer y deja un botón enorme. Para quien llegó sin enlace, hay una salida a «probar como invitado».',S=>`${sb()}<div class="hd" style="margin-top:22px;display:flex;align-items:center;justify-content:space-between"><h2>Hola, ${S.name.trim()||'tú'}</h2>${av(S.color,ini(S.name),44)}</div>
-<div class="state"><div class="big" style="--bg:var(--lime)">✦</div><h2>Aún no tienes planes</h2><p>Crea uno, pasa el enlace al grupo y en un par de días tendréis fecha y destino.</p></div>
+<div class="state"><div class="big" style="--bg:var(--lime)">✦</div><h2>Aún no tienes planes</h2><p>Crea uno, elige con quién y pasa el enlace. En un par de días tendréis fecha y destino.</p></div>
 <div class="bot">${B('Crear mi primer plan',{go:'b1',c:'lime'})}${L('Probar como invitado de un plan','g1')}</div>`);
 
-/* ---- B ---- */
-add('b1','B','¿Qué organizáis?','Tres opciones claras con una frase cada una. «Escapada» viene marcada porque es lo más común. Cena y Otro plan siguen sus propios pasos (zona y hora).',S=>`${sb()}${tb({step:1,of:4})}${H('¿Qué queréis organizar?')}
-${[['escapada','Escapada','Vuelos, fechas y alojamiento para el grupo','E',C.lilac],['cena','Cena o quedada','Día, hora y restaurante por zona y precio','C',C.coral],['otro','Otro plan','Solo cuadrar fechas: cumple, comida, fiesta…','O',C.amber]].map(o=>`<button class="opt" data-type="${o[0]}" aria-pressed="${S.type===o[0]}"><span class="oi" style="--c:${o[4]}">${o[3]}</span><span><b>${o[1]}</b><small>${o[2]}</small></span></button>`).join('')}
-<div class="bot">${B('Siguiente',{go:'b2'})}</div>`);
+add('a7','A','Inicio (con planes)','Quien ya usa la app entra directo a sus planes, cada uno con una etiqueta de estado. Crear uno nuevo siempre está a mano. Es la pantalla a la que llega «Iniciar sesión».',S=>`${sb()}<div class="hd" style="margin-top:22px;display:flex;align-items:center;justify-content:space-between"><h2>Hola, ${S.name.trim()||'tú'}</h2>${av(S.color,ini(S.name),44)}</div>
+<div class="lab" style="margin-top:0">Tus planes</div>
+<button class="alt" style="width:100%;text-align:left" data-go="b6"><div><b>${S.plan}</b><small>Esperando respuestas · 4 de 6</small></div><span class="tag wait">En curso</span></button>
+<button class="alt" style="width:100%;text-align:left" data-go="c5"><div><b>Cena de cumple de Marta</b><small>Sáb 14 nov · 8 personas</small></div><span class="tag ok">Cerrado</span></button>
+<div class="bot">${B('Crear plan nuevo',{go:'b1',c:'lime'})}</div>`);
 
-add('b2','B','¿Cuándo?','No pide fechas exactas: pide meses y noches. La app prueba todos los findes de esos meses. Dice cuántos va a probar para que se entienda.',S=>{const n=S.months.length*2;return `${sb()}${tb({step:2,of:4})}${H('¿Cuándo os iría bien?','Elige los meses que os valen. Nosotros probamos los findes.')}
+/* ---- B ---- */
+add('b1','B','¿Qué organizáis?','Se empieza por el plan, porque cada plan tiene su propia gente: con unos te apetece una cosa y con otros otra. Tres opciones claras con una frase cada una; «Escapada» viene marcada por ser lo más común.',S=>`${sb()}${tb({step:1,of:5})}${H('¿Qué queréis organizar?')}
+${[['escapada','Escapada','Vuelos, fechas y alojamiento para el grupo','E',C.lilac],['cena','Cena o quedada','Día, hora y restaurante por zona y precio','C',C.coral],['otro','Otro plan','Solo cuadrar fechas: cumple, comida, fiesta…','O',C.amber]].map(o=>`<button class="opt" data-type="${o[0]}" aria-pressed="${S.type===o[0]}"><span class="oi" style="--c:${o[4]}">${o[3]}</span><span><b>${o[1]}</b><small>${o[2]}</small></span></button>`).join('')}
+<div class="bot">${B('Siguiente',{go:'b1b'})}</div>`);
+
+add('b1b','B','¿Con quién?','Los amigos se eligen aquí, en cada plan, no al registrarte. Saber los nombres desde el principio permite recordar a quien falte y que cada persona toque su nombre al responder, en vez de escribirlo. No hace falta que tengan la app.',S=>{const n=S.friends.length;return `${sb()}${tb({step:2,of:5})}${H('¿Con quién vas?','Añade a las personas de este plan. Podrás sumar más después.')}
+<div class="addrow"><input data-bind="newName" type="text" autocomplete="off" placeholder="Nombre de tu amigo" value="${S.newName}" aria-label="Nombre de tu amigo"><button class="addb" data-act="addf">Añadir</button></div>
+${S.friendErr?`<p class="er" role="alert">${S.friendErr}</p>`:''}
+<button class="srch" style="width:100%;margin-bottom:10px" data-act="contacts">＋ Elegir de mis contactos</button>
+${n?`<div class="fchs">${S.friends.map((f,i)=>`<span class="fch">${av(COLORS[i%6],ini(f),30)}${f}<button class="x ${S.key===i?'st':''}" data-key="${i}" aria-label="Marcar a ${f} como imprescindible" aria-pressed="${S.key===i}">★</button><button class="x" data-rm="${i}" aria-label="Quitar a ${f}">×</button></span>`).join('')}</div>`:`<p class="hnt" style="margin:0 0 8px">O toca un nombre para añadirlo:</p><div class="chips">${['Lucía','Marta','Carla','Irene','Paula'].map(f=>`<button class="chip" data-sug="${f}">${f}</button>`).join('')}</div>`}
+<p class="hnt">${n?(S.key>=0?`<b>${S.friends[S.key]} es imprescindible</b>: sin su sí no se reserva nada.`:'¿Sin alguien no hay plan (una despedida, un cumple)? Toca ★ en su nombre.'):'Solo tú, por ahora.'} Reciben un enlace: no necesitan la app.</p>
+<div class="bot">${B('Siguiente',{act:'friends',go:'b2',c:n?'':'off'})}</div>`},{tip:'Pulsa «Elegir de mis contactos» o añade nombres a mano. Con la lista vacía, Siguiente avisa.'});
+
+add('b2','B','¿Cuándo?','No pide fechas exactas: pide meses y noches. La app prueba todos los findes de esos meses. Dice cuántos va a probar para que se entienda.',S=>{const n=S.months.length*2;return `${sb()}${tb({step:3,of:5})}${H('¿Cuándo os iría bien?','Elige los meses que os valen. Nosotros probamos los findes.')}
 <div class="lab">Meses</div><div class="chips">${MON.map((m,i)=>`<button class="chip" data-month="${i}" aria-pressed="${S.months.includes(i)}">${m}</button>`).join('')}</div>
 <div class="lab">Cuántas noches</div><div class="stp"><div><b>${S.nights} noches</b><small>${S.nights===2?'De viernes a domingo':S.nights===3?'Con un día de puente':'Más largo que un finde'}</small></div><div><button data-nights="-1" aria-label="Menos noches">−</button><span>${S.nights}</span><button data-nights="1" aria-label="Más noches">+</button></div></div>
 <p class="hnt">${n?`Probaremos unos <b>${n} findes</b> en ${monTxt(S)}.`:'Elige al menos un mes.'}</p>
 <div class="bot">${B('Siguiente',{act:'months',go:'b3',c:n?'':'off'})}</div>`},{tip:'Quita todos los meses y pulsa Siguiente.'});
 
-add('b3','B','Nombre y plazo','El nombre ya viene sugerido. El plazo se elige entre tres opciones (nada de calendarios) para que el grupo no se eternice otra vez.',S=>`${sb()}${tb({step:3,of:4})}${H('Últimos detalles')}
+add('b3','B','Nombre y plazo','El nombre ya viene sugerido. El plazo se elige entre tres opciones (nada de calendarios) para que el grupo no se eternice otra vez.',S=>`${sb()}${tb({step:4,of:5})}${H('Últimos detalles')}
 <label class="fld"><span>Nombre del plan</span><input data-bind="plan" type="text" value="${S.plan}"></label>
 <div class="lab">¿Cuánto tiempo tienen para responder?</div><div class="sgm" role="group">${[[2,'2 días'],[3,'3 días'],[7,'1 semana']].map(o=>`<button data-resp="${o[0]}" aria-pressed="${S.resp===o[0]}">${o[1]}</button>`).join('')}</div>
 <p class="hnt">Cuando acabe el plazo cerramos y os proponemos plan, respondan todos o no.</p>
-<div class="lab">¿Cuántos sois?</div><div class="stp"><div><b>${S.size} personas</b><small>Contándote a ti</small></div><div><button data-size="-1" aria-label="Menos personas">−</button><span>${S.size}</span><button data-size="1" aria-label="Más personas">+</button></div></div>
 <div class="bot">${B('Revisar',{go:'b4'})}</div>`);
 
-add('b4','B','Revisa y crea','Nada se crea ni se manda hasta aquí. Cada línea se puede editar y volver. El botón dice exactamente lo que hace.',S=>`${sb()}${tb({step:4,of:4})}${H('Revisa y listo','Todavía no se envía nada a nadie.')}
+add('b4','B','Revisa y crea','Nada se crea ni se manda hasta aquí. Cada línea se puede editar y volver. El botón dice exactamente lo que hace.',S=>`${sb()}${tb({step:5,of:5})}${H('Revisa y listo','Todavía no se envía nada a nadie.')}
 <div class="rev">
 <div class="r"><div><small>Qué</small><b>${S.type==='escapada'?'Escapada':S.type==='cena'?'Cena o quedada':'Otro plan'}</b></div><button class="ed" data-go="b1">Editar</button></div>
+<div class="r"><div><small>Con quién</small><b>${S.friends.length?S.friends.join(', '):'—'} · ${S.friends.length+1} contándote${S.key>=0?` · imprescindible: ${S.friends[S.key]}`:''}</b></div><button class="ed" data-go="b1b">Editar</button></div>
 <div class="r"><div><small>Cuándo</small><b>${monTxt(S)} · ${S.nights} noches</b></div><button class="ed" data-go="b2">Editar</button></div>
 <div class="r"><div><small>Nombre</small><b>${S.plan||'Sin nombre'}</b></div><button class="ed" data-go="b3">Editar</button></div>
-<div class="r"><div><small>Plazo para responder</small><b>${S.resp===7?'1 semana':S.resp+' días'}</b></div><button class="ed" data-go="b3">Editar</button></div>
-<div class="r"><div><small>Personas</small><b>${S.size}</b></div><button class="ed" data-go="b3">Editar</button></div></div>
+<div class="r"><div><small>Plazo para responder</small><b>${S.resp===7?'1 semana':S.resp+' días'}</b></div><button class="ed" data-go="b3">Editar</button></div></div>
 <div class="bot">${B('Crear plan y conseguir enlace',{go:'b5',c:'lime'})}</div>`);
 
 add('b5','B','Enlace para el grupo','El mensaje ya está escrito y listo para WhatsApp. Se explica qué verán y cuánto tardarán. Compartir es el botón principal; copiar queda a mano.',S=>`${sb()}<div class="okc" style="margin-top:22px"></div><div class="ctr"><h2>¡Plan creado!</h2><p>Mándalo al grupo. Responder les lleva 2 minutos y no necesitan cuenta.</p></div>
@@ -387,21 +409,28 @@ add('b5','B','Enlace para el grupo','El mensaje ya está escrito y listo para Wh
 <div class="msg">Chicas, ¡por fin! 🙌 Entrad y marcad vuestros findes (2 min, sin cuenta): quedamos.app/j/k7x2q · Antes del miércoles<small>Mensaje listo para enviar</small></div>
 <div class="bot">${B('Enviar por WhatsApp',{c:'lime',act:'wa'})}${L('Ir a mi plan','b6')}</div>`);
 
-add('b6','B','Estado del plan','Se ve de un vistazo quién falta y cuánto queda. Recordar es un toque (con mensaje ya escrito). Cerrar antes de tiempo existe, pero avisa de lo que implica.',S=>`${sb()}<div class="hd" style="margin-top:14px"><span class="pill-s">Esperando respuestas</span><h2>${S.plan}</h2></div>
-<div class="bign">4<small> de 6 han respondido</small></div><div class="bar"><i style="width:66%"></i></div><p class="hnt" style="margin-top:2px">Quedan <b>2 días y 4 horas</b> de plazo.</p>
-<div class="ppl" style="margin-top:12px">${FR.slice(0,4).map(f=>`<div class="p">${av(f[0],f[1])}<b>${f[2]}</b><span class="tag ok">Respondido</span></div>`).join('')}<div class="p">${av(C.amber,'P')}<b>Paula</b><button class="mini" data-act="remind">Recordar</button></div><div class="p">${av('#fff','T')}<b>Tú</b><span class="tag ok">Organizas</span></div></div>
-<div class="bot">${B('Cerrar ya con 4 respuestas',{c:'ghost',go:'c1'})}</div>`);
+add('b6','B','Estado del plan','Se ve de un vistazo quién falta y cuánto queda, con los nombres que elegiste. Recordar es un toque (con mensaje ya escrito). Cerrar antes de tiempo existe, pero avisa de lo que implica.',S=>{const n=S.friends.length?S.friends:['Lucía','Marta','Carla','Irene','Paula'];const pend=Math.min(2,n.length);const resp=n.length-pend+1;const tot=n.length+1;return `${sb()}<div class="hd" style="margin-top:14px"><span class="pill-s">Esperando respuestas</span><h2>${S.plan}</h2></div>
+<div class="bign">${resp}<small> de ${tot} han respondido</small></div><div class="bar"><i style="width:${Math.round(resp/tot*100)}%"></i></div><p class="hnt" style="margin-top:2px">Quedan <b>2 días y 4 horas</b> de plazo.</p>
+<div class="ppl" style="margin-top:12px">${n.map((nm,i)=>`<div class="p">${av(COLORS[i%6],ini(nm))}<b>${nm}</b>${i>=n.length-pend?`<button class="mini" data-act="toast:Recordatorio enviado a ${nm}">Recordar</button>`:'<span class="tag ok">Respondido</span>'}</div>`).join('')}<div class="p">${av('#fff',ini(S.name))}<b>Tú</b><span class="tag ok">Organizas</span></div></div>
+<div class="bot">${B(`Cerrar ya con ${resp} respuestas`,{c:'ghost',go:'c1'})}</div>`});
 
 /* ---- C ---- */
-add('g1','C','Invitación','Quien recibe el enlace ve primero quién le invita, de qué va y cuánto tarda. Un solo botón. Sin pedir cuenta, sin descargar nada.',S=>`${sb()}<div style="height:16px"></div><div class="inv"><span class="mono">Marta te invita a</span><h3>${S.plan.replace(/ (de las de siempre)$/,'<br><em>$1</em>')}</h3><div class="tags"><span>Escapada</span><span>Feb · Mar</span><span>2 noches</span></div></div>
+add('g1','C','Invitación','Quien recibe el enlace ve primero quién le invita, de qué va y cuánto tarda. Un solo botón. Sin pedir cuenta, sin descargar nada.',S=>`${sb()}<div style="height:16px"></div><div class="inv"><span class="mono">${S.name.trim()||'Ana'} te invita a</span><h3>${S.plan.replace(/ (de las de siempre)$/,'<br><em>$1</em>')}</h3><div class="tags"><span>Escapada</span><span>Feb · Mar</span><span>2 noches</span></div></div>
 <div class="avs">${FR.slice(0,4).map(f=>av(f[0],f[1],40)).join('')}<span class="t">Ya han entrado 4</span></div>
 <div class="dl">Responde antes del miércoles</div>
 <div class="bot">${B('Responder (2 min)',{go:'g2',c:'lime'})}<p class="tiny">No hace falta crear cuenta ni contraseña.</p></div>`);
 
-add('g2','C','¿Quién eres?','Solo nombre y color. Se explica por qué: para que los demás sepan qué has respondido tú. Sin cuenta.',S=>`${sb()}${tb({})}${H('¿Quién eres?','Así sabrán tus amigos qué has respondido tú.')}
-<label class="fld ${S.nameErr?'bad':''}"><span>Tu nombre</span><input data-bind="name" type="text" autocomplete="given-name" placeholder="Tu nombre" value="${S.name}"></label>${S.nameErr?`<p class="er" role="alert">Escribe tu nombre para seguir.</p>`:''}
-<div class="lab">Tu color</div>${sw(S)}
-<div class="bot">${B('Siguiente',{act:'name',go:'g3',c:S.name.trim()?'':'off'})}<p class="tiny">Sin cuenta y sin contraseña.</p></div>`);
+add('g2','C','¿Quién eres?','No se escribe nada: se toca tu nombre en la lista que preparó quien organiza. Así no hay duplicados («Marta», «Martita») ni nadie responde por otra persona sin querer: quien ya respondió aparece apagado. Si no estás en la lista, hay una salida.',S=>{const L2=S.friends.length?S.friends:['Lucía','Marta','Carla','Irene','Paula'];
+if(S.gother)return `${sb()}${tb({})}${H('Escribe tu nombre','Así sabrán tus amigos qué has respondido tú.')}
+<label class="fld ${S.nameErr?'bad':''}"><span>Tu nombre</span><input data-bind="gname" type="text" autocomplete="given-name" placeholder="Tu nombre" value="${S.gname}"></label>
+${S.nameErr?`<p class="er" role="alert">Escribe tu nombre para seguir.</p>`:''}
+<button class="lk" data-gother="0" style="align-self:flex-start;padding:0">‹ Volver a la lista</button>
+<div class="bot">${B('Siguiente',{act:'gnext',go:'g3',c:S.gname.trim()?'':'off'})}<p class="tiny">Sin cuenta y sin contraseña.</p></div>`;
+return `${sb()}${tb({})}${H('¿Quién eres?','Toca tu nombre. '+(S.name.trim()||'Ana')+' ha preparado la lista del grupo.')}
+<div class="air tight" role="radiogroup">${L2.map((n,i)=>{const done=i===0||i===2;return `<button class="${done?'done':''}" ${done?`data-toast="${n} ya ha respondido"`:`data-gpick="${n}"`} aria-pressed="${S.gname===n}">${av(COLORS[i%6],ini(n),34)}<span>${n}<small>${done?'Ya ha respondido':'Pendiente'}</small></span><span class="rd"></span></button>`}).join('')}
+<button data-gother="1" aria-pressed="false"><span class="code">+</span><span>No estoy en la lista<small>Escribe tu nombre</small></span><span class="rd"></span></button></div>
+${S.nameErr?`<p class="er" role="alert">Toca tu nombre en la lista.</p>`:''}
+<div class="bot">${B('Siguiente',{act:'gnext',go:'g3',c:S.gname.trim()?'':'off'})}<p class="tiny">Sin cuenta y sin contraseña.</p></div>`},{tip:'Pulsa Siguiente sin elegir nombre, o prueba «No estoy en la lista».'});
 
 add('g3','C','Tus findes','Tres botones por finde, con colores y palabras (Puedo, Quizá, No). Ninguno viene marcado: así nadie dice «no puedo» sin querer. Hasta que no estén todos, el botón explica qué falta.',S=>{const c=wkCount(S);return `${sb()}${tb({step:1,of:3})}${H('¿Qué findes puedes?')}
 <div class="leg"><span class="y">Puedo</span><span class="m">Quizá, si hace falta</span><span class="n">No</span></div>
@@ -413,22 +442,24 @@ add('g4','C','Desde dónde sales','Viene con tu aeropuerto ya marcado. Una opci�
 <button class="tgl" data-tg="near" aria-pressed="${S.near}"><div><b>También desde aeropuertos cercanos</b><small>Así podemos encontrar vuelos más baratos.</small></div><span class="sw2"></span></button>
 <div class="bot">${B('Siguiente',{go:'g5'})}</div>`);
 
-add('g5','C','Presupuesto','Aclara qué incluye (vuelos y alojamiento, por persona) y enseña al momento cuántos destinos caben. Así nadie pone una cifra a ciegas.',S=>`${sb()}${tb({step:3,of:3})}${H('¿Cuánto quieres gastar?')}
-<div class="bud"><div class="bn">${S.budget} €</div><small>por persona · vuelos y alojamiento</small></div>
+add('g5','C','Presupuesto','Hay quien tiene tope y quien no: el presupuesto es opcional. Dos opciones claras («Con tope» / «Sin límite»). Con tope se enseña al momento cuántos destinos caben; sin límite, la app propone por fechas y gente, sin filtrar por precio. El plan se calcula con el tope más bajo de quienes lo pongan.',S=>`${sb()}${tb({step:3,of:3})}${H('¿Cuánto quieres gastar?','Vuelos y alojamiento, por persona.')}
+<div class="sgm" role="group" style="margin-bottom:14px"><button data-bmode="cap" aria-pressed="${!S.nobud}">Con tope</button><button data-bmode="free" aria-pressed="${S.nobud}">Sin límite</button></div>
+${S.nobud?`<div class="bud"><div class="bn" style="font-size:3.2rem">Sin tope</div><small>Te enseñamos las mejores opciones, sin mirar el precio</small></div>
+<div class="ins">Se tendrá en cuenta el tope de quienes sí lo pongan, pero el tuyo no limita a nadie. Podrás cambiarlo hasta el cierre.</div>`:`<div class="bud"><div class="bn">${S.budget} €</div><small>por persona · máximo</small></div>
 <input class="rng" type="range" min="60" max="400" step="10" value="${S.budget}" data-bind="budget" style="--p:${(S.budget-60)/340*100}%" aria-label="Presupuesto por persona">
 <div class="chips" style="justify-content:center">${[100,150,200,250].map(v=>`<button class="chip" data-bud="${v}" aria-pressed="${S.budget===v}">${v} €</button>`).join('')}</div>
-<div class="ins" id="ins">Con ${S.budget} € suelen salir ${nHint(S)} de 12 destinos.</div>
-<div class="bot">${B('Revisar mi respuesta',{go:'g6'})}</div>`);
+<div class="ins" id="ins">Con ${S.budget} € suelen salir ${nHint(S)} de 12 destinos.</div>`}
+<div class="bot">${B('Revisar mi respuesta',{go:'g6'})}</div>`,{tip:'Prueba «Sin límite».'});
 
 add('g6','C','Revisa tu respuesta','El último paso antes de enviar: todo en una tarjeta, con «Editar» en cada línea. Se avisa de que se podrá cambiar hasta el cierre.',S=>{const c=wkCount(S);return `${sb()}${tb({})}${H('Revisa tu respuesta','Podrás cambiarla hasta que acabe el plazo.')}
 <div class="rev">
-<div class="r">${av(S.color,ini(S.name),34)}<div><small>Nombre</small><b>${S.name.trim()||'—'}</b></div><button class="ed" data-go="g2">Editar</button></div>
+<div class="r">${av(COLORS[Math.max(0,(S.friends.length?S.friends:['Lucía','Marta','Carla','Irene','Paula']).indexOf(S.gname))%6],ini(S.gname||'Marta'),34)}<div><small>Respondes como</small><b>${S.gname||'Marta'}</b></div><button class="ed" data-go="g2">Editar</button></div>
 <div class="r"><div><small>Findes</small><b>Puedo ${c.y} · Quizá ${c.m} · No ${c.n}${c.miss?` · Sin marcar ${c.miss}`:''}</b></div><button class="ed" data-go="g3">Editar</button></div>
 <div class="r"><div><small>Sales desde</small><b>${airName(S.air)}${S.near?' y cercanos':''}</b></div><button class="ed" data-go="g4">Editar</button></div>
-<div class="r"><div><small>Presupuesto</small><b>${S.budget} € por persona</b></div><button class="ed" data-go="g5">Editar</button></div></div>
+<div class="r"><div><small>Presupuesto</small><b>${S.nobud?'Sin límite':S.budget+' € por persona'}</b></div><button class="ed" data-go="g5">Editar</button></div></div>
 <div class="bot">${B('Enviar mi respuesta',{go:'g7',c:'lime'})}</div>`});
 
-add('g7','C','Respuesta enviada','Confirma que se ha enviado, dice qué pasa ahora y cuándo recibirás algo. Crear cuenta es opcional y se ofrece aquí, no antes, cuando ya tiene sentido.',S=>`${sb()}<div class="okc" style="margin-top:22px"></div><div class="ctr"><h2>¡Hecho, ${S.name.trim()||'tú'}!</h2><p>Faltan 2 por responder. Te avisamos en cuanto haya plan.</p></div>
+add('g7','C','Respuesta enviada','Confirma que se ha enviado, dice qué pasa ahora y cuándo recibirás algo. Crear cuenta es opcional y se ofrece aquí, no antes, cuando ya tiene sentido.',S=>`${sb()}<div class="okc" style="margin-top:22px"></div><div class="ctr"><h2>¡Hecho, ${S.gname||'Marta'}!</h2><p>Faltan 2 por responder. Te avisamos en cuanto haya plan.</p></div>
 <div style="height:14px"></div>
 <button class="tgl" data-tg="notifEmail" aria-pressed="${S.notifEmail}"><div><b>Avisarme por email</b><small>${S.email}</small></div><span class="sw2"></span></button>
 <button class="tgl" data-tg="notifPush" aria-pressed="${S.notifPush}"><div><b>Avisarme en el móvil</b><small>Solo cuando haya novedades.</small></div><span class="sw2"></span></button>
@@ -461,8 +492,50 @@ add('c4','D','Esperando confirmaciones','Se ve quién ha confirmado y cuánto qu
 add('c5','D','Plan cerrado','Una lista con lo que falta hacer (reservar vuelo, alojamiento) y lo ya hecho tachado, para que nadie se olvide de nada. Las reservas se hacen en el proveedor.',S=>{const cf=Array.from({length:14},(_,i)=>`<i style="left:${(i*37)%100}%;top:${(i*53)%30}px;width:${6+i%3*3}px;height:${10+i%4*3}px;background:${COLORS[i%6]};transform:rotate(${i*41}deg)"></i>`).join('');return `<div class="conf">${cf}</div>${sb()}<div class="ctr" style="margin-top:26px"><h2>¡Va a pasar!</h2><p>Lisboa · 12–14 febrero · 6 personas</p></div><div style="height:14px"></div>
 <div class="ck done"><span class="bx"></span><div><b>Plan cerrado</b><small>Los 6 habéis confirmado</small></div></div>
 <div class="ck"><span class="bx"></span><div><b>Tu vuelo</b><small>Vie 12 · MAD → LIS · 89 €</small></div><button class="mini" data-toast="Demo: se abre la web de la aerolínea">Reservar</button></div>
-<div class="ck"><span class="bx"></span><div><b>Alojamiento</b><small>Casa para 6 · 42 € por persona</small></div><button class="mini" data-toast="Demo: se abre el alojamiento propuesto">Ver</button></div>
-<div class="bot">${B('Añadir al calendario',{c:'lime',act:'toast:Añadido a tu calendario'})}${L('Compartir tarjeta del plan','c5')}</div>`});
+<div class="ck"><span class="bx"></span><div><b>Alojamiento · eres el capitán</b><small>Casa para 6 · 42 € por persona</small></div><button class="mini" data-go="c6">Reservar</button></div>
+<div class="bot">${B('Gastos del grupo',{c:'lime',go:'c7'})}${L('Añadir al calendario','c5','data-toast="Añadido a tu calendario"')}</div>`});
+
+
+const ppl=S=>[S.name.trim()||'Ana',...(S.friends.length?S.friends:['Lucía','Marta','Carla','Irene','Paula'])];
+const eur=n=>(Math.round(n*100)/100).toLocaleString('es-ES',{maximumFractionDigits:2})+' €';
+function settle(S){const P=ppl(S),n=P.length,tot=S.exp.reduce((a,e)=>a+e.amt,0),sh=tot/n;
+ const net=P.map((_,i)=>S.exp.filter(e=>e.by===i).reduce((a,e)=>a+e.amt,0)-sh);
+ const cr=net.map((v,i)=>({i,v})).filter(x=>x.v>.005).sort((a,b)=>b.v-a.v),db=net.map((v,i)=>({i,v:-v})).filter(x=>x.v>.005).sort((a,b)=>b.v-a.v);
+ const tr=[];let a=0,b=0;while(a<db.length&&b<cr.length){const m=Math.min(db[a].v,cr[b].v);if(m>.005)tr.push({f:db[a].i,t:cr[b].i,v:m});db[a].v-=m;cr[b].v-=m;if(db[a].v<.005)a++;if(cr[b].v<.005)b++}
+ return{P,n,tot,sh,net,tr}}
+
+add('c6','D','Eres el capitán','Alguien tiene que reservar la casa y adelantar el dinero: por defecto es quien organiza, y se puede pasar el cargo. Si el plan depende de alguien (una despedida, un cumple), no se puede reservar hasta que esa persona confirme: los botones se apagan y dicen a quién se espera. La app no reserva: abre el proveedor y, al volver, pide anotar lo pagado.',S=>{const P=ppl(S),kn=S.key>=0?P[S.key+1]:'',wait=S.key>=0&&!S.keyok;
+const g=wait?'class="bp off" data-toast="Espera a que confirme '+kn+'"':'';return `${sb()}${tb()}${H('Eres el capitán','Tú reservas el alojamiento y el resto te paga su parte.')}
+<div class="rev"><div class="r"><div><small>Alojamiento propuesto</small><b>Casa en Alfama · 6 personas</b></div></div><div class="r"><div><small>Total</small><b>252 € · 42 € por persona</b></div></div><div class="r"><div><small>Apuntados</small><b>${wait?'5 de 6 han confirmado':'6 de 6 han confirmado'}</b></div></div></div>
+${S.key>=0?`<div class="ins" style="background:${wait?'#FFE6A8':'var(--lime)'}"><span>${wait?`Esperando a <b>${kn}</b>: sin su sí no se reserva nada.`:`<b>${kn}</b> ya ha confirmado. Podéis reservar.`}</span></div>`:'<p class="hnt">Reserva cuando todos hayan confirmado.</p>'}
+<div class="bot">${wait?`<button ${g}>Reservar en el proveedor</button><button ${g}>Ya lo he reservado</button>`:B('Reservar en el proveedor',{c:'lime',act:'toast:Demo: se abre la web del alojamiento'})+B('Ya lo he reservado',{go:'c8',act:'prefill'})}${L('Pasar el cargo de capitán','c9')}</div>`},{tip:'Mira la variante con la persona imprescindible sin confirmar.'});
+
+add('c9','D','Pasar el cargo','El cargo no se impone: se pide y la otra persona tiene que aceptar. Hasta entonces sigues siendo el capitán, así no queda un hueco en el que nadie reserva.',S=>{const F=S.friends.length?S.friends:['Lucía','Marta','Carla','Irene','Paula'];return `${sb()}${tb()}${H('¿Quién será capitán?','Le llegará una petición y tendrá que aceptarla.')}
+<div class="air tight" role="radiogroup">${F.map((n,i)=>`<button data-cpick="${i}" aria-pressed="${S.cap===i}">${av(COLORS[i%6],ini(n),34)}<span>${n}<small>${i===S.key?'Es la persona imprescindible':'Reservaría el alojamiento'}</small></span><span class="rd"></span></button>`).join('')}</div>
+<div class="bot">${B('Pedir que sea capitán',{act:'capsend',go:'c10',c:S.cap>=0?'lime':'off'})}</div>`},{tip:'Elige a alguien y envía la petición.'});
+
+add('c10','D','Esperando respuesta','Mientras la otra persona no acepte, sigues siendo capitán y se dice claro. Puedes cancelar la petición. Si dice que no, vuelves aquí con el aviso y puedes elegir a otra.',S=>{const F=S.friends.length?S.friends:['Lucía','Marta','Carla','Irene','Paula'];const n=F[S.cap>=0?S.cap:0];return `${sb()}${tb()}<div class="state"><div class="big" style="--bg:var(--lime)">⏳</div><h2>Esperando a ${n}</h2><p>Le hemos pedido que sea capitán. Hasta que acepte, <b>sigues siendo tú</b>.</p></div>
+<div class="bot">${B('Cancelar petición',{c:'ghost',act:'capcancel',go:'c6'})}${L('Ver cómo le llega a '+n,'c11')}</div>`},{tip:'Pulsa «Ver cómo le llega».'});
+
+add('c11','D','Te piden ser capitán','Lo que ve la otra persona: qué implica (reservar y adelantar el dinero) y que cobrará su parte de los demás. Aceptar y rechazar pesan igual, y rechazar no avisa de forma incómoda.',S=>`${sb()}${tb({back:false})}${H(S.name.trim()+' te pide ser capitán','Escapada a Lisboa · 12–14 feb')}
+<div class="rev"><div class="r"><div><small>Tendrías que</small><b>Reservar la casa en Alfama</b></div></div><div class="r"><div><small>Adelantarías</small><b>252 € (42 € cada uno)</b></div></div><div class="r"><div><small>Te lo devolverían</small><b>Los otros 5, por Bizum</b></div></div></div>
+<div class="bot">${B('Acepto ser capitán',{c:'lime',act:'capaccept',go:'c6'})}${B('Prefiero que no',{c:'ghost',act:'toast:Se lo decimos con tacto a '+S.name.trim()})}</div>`);
+
+add('c7','D','Gastos del grupo','Un solo sitio para ver quién ha pagado qué y quién debe a quién. Se simplifican las deudas al mínimo de pagos (no «A paga a B que paga a C») y cada pago se marca como hecho. Las transferencias se hacen fuera (Bizum…): la app solo lleva la cuenta.',S=>{const x=settle(S);const me=0;const mine=x.net[me];
+const lines=S.exp.map(e=>`${e.t} ${eur(e.amt)} (${x.P[e.by]})`).join(' · ')||'Aún no hay gastos.';
+return `${sb()}${tb()}${H('Gastos del grupo')}
+${S.exp.length?`<div class="bign" style="margin:0">${eur(x.tot)}<small> en total · ${eur(x.sh)} cada uno</small></div>
+<p class="hnt" style="margin:2px 0 8px">${mine>.005?`<b>Te deben ${eur(mine)}</b>`:mine<-.005?`<b>Debes ${eur(-mine)}</b>`:'Estás en paz con todos'} · ${lines}</p>
+<div class="lab" style="margin:4px 0">Quién paga a quién</div>
+<div class="ppl">${x.tr.map((t,i)=>{const k=t.f+'>'+t.t,ok=S.paid[k];return `<div class="p">${av(COLORS[t.f%6],ini(x.P[t.f]),32)}<b style="font-size:.84rem">${t.f===me?'Tú':x.P[t.f]} <span style="opacity:.55;font-weight:600">→ ${t.t===me?'ti':x.P[t.t]}</span> · ${eur(t.v)}</b><button class="${ok?'tag ok':'mini'}" data-pay="${k}">${ok?'Pagado ✓':'Marcar pagado'}</button></div>`}).join('')||'<div class="p"><b>Todo cuadrado</b></div>'}</div>`:`<div class="state"><div class="big" style="--bg:var(--lime)">€</div><h2>Aún no hay gastos</h2><p>Anota la casa y cualquier gasto común: nosotros calculamos quién debe a quién.</p></div>`}
+<div class="bot">${B('Añadir gasto',{c:'lime',go:'c8',act:'newexp'})}</div>`});
+
+add('c8','D','Añadir gasto','Tres datos: qué, cuánto y quién lo ha pagado. Se reparte a partes iguales entre todos y se ve ya cuánto toca a cada uno. Desde «Ya lo he reservado» llega con la casa rellena.',S=>{const P=ppl(S),a=parseFloat(String(S.xa).replace(',','.'))||0;return `${sb()}${tb()}${H('Añadir gasto')}
+<label class="fld"><span>¿Qué es?</span><input data-bind="xt" type="text" placeholder="Casa, cena, taxi…" value="${S.xt}"></label>
+<label class="fld"><span>¿Cuánto? (€)</span><input data-bind="xa" type="text" inputmode="decimal" placeholder="0" value="${S.xa}"></label>
+<div class="lab">¿Quién ha pagado?</div><div class="chips">${P.map((n,i)=>`<button class="chip" data-xby="${i}" aria-pressed="${S.xby===i}">${i===0?'Yo':n}</button>`).join('')}</div>
+<p class="hnt">${a>0?`Se reparte entre los ${P.length}: <b>${eur(a/P.length)}</b> cada uno.`:'Se reparte a partes iguales entre todos.'}</p>
+<div class="bot">${B('Guardar gasto',{act:'saveexp',go:'c7',c:S.xt.trim()&&a>0?'lime':'off'})}</div>`});
 
 /* ---- E ---- */
 add('e1','E','Email mal escrito','Detecta el error típico (gmal.com), lo dice sin culpar y ofrece arreglarlo con un toque. El campo se marca en rojo pero se mantiene lo escrito.',S=>SCR.find(x=>x.id==='a2').render(S),{st:{emailErr:true,email:'ana@gmal.com'}});
@@ -473,12 +546,18 @@ add('e5','E','Nadie coincide','Si no hay ningún finde para todos, no se enseña
 <div class="sug"><button><b>Añadir abril</b><small>Se suman 4 findes nuevos. Con abril, 6 de 6 podéis el 9–11 abr.</small></button><button><b>Subir el presupuesto a 180 €</b><small>Marta y Paula pasarían a poder en 2 destinos más.</small></button><button><b>Ir sin Paula</b><small>5 de 6 coincidís el 12–14 feb en Lisboa.</small></button></div>
 <div class="bot">${B('Probar con abril',{c:'lime',act:'toast:Recalculando con abril…'})}</div>`);
 add('e6','E','Sin conexión','Lo escrito no se pierde: se guarda en el móvil y se envía solo cuando vuelve internet. Se dice claro, sin asustar.',S=>`${sb()}<div class="offb">Sin conexión</div>${tb({})}<div class="state"><div class="big" style="--bg:var(--sky)">☁</div><h2>Tu respuesta está guardada</h2><p>La hemos guardado en tu móvil. Se enviará sola cuando vuelva la conexión.</p></div><div class="bot">${B('Reintentar ahora',{act:'toast:Aún sin conexión…'})}<p class="tiny">No hace falta que repitas nada.</p></div>`);
-add('e7','E','El precio ha cambiado','Si un precio sube antes de reservar se avisa antes de que el usuario pague, se compara con su presupuesto y se ofrecen las dos salidas.',S=>`${detail({...S,air:'MAD'})}<div class="ov"><div class="sheet"><h3>El precio ha cambiado</h3><p>Tu vuelo ha pasado de <b>89 €</b> a <b>104 €</b>. Sigue entrando en tu presupuesto de <b>${S.budget} €</b>.</p>${B('Seguir con 104 €',{c:'lime',act:'toast:Seguimos con 104 €'})}${B('Ver otras opciones',{c:'ghost',go:'c1'})}</div></div>`);
+add('e7','E','El precio ha cambiado','Si un precio sube antes de reservar se avisa antes de que el usuario pague, se compara con su presupuesto y se ofrecen las dos salidas.',S=>`${detail({...S,air:'MAD'})}<div class="ov"><div class="sheet"><h3>El precio ha cambiado</h3><p>Tu vuelo ha pasado de <b>89 €</b> a <b>104 €</b>. ${S.nobud?'No tienes límite de presupuesto.':'Sigue entrando en tu presupuesto de <b>'+S.budget+' €</b>.'}</p>${B('Seguir con 104 €',{c:'lime',act:'toast:Seguimos con 104 €'})}${B('Ver otras opciones',{c:'ghost',go:'c1'})}</div></div>`);
+
+add('e8','E','Esa cuenta ya existe','Si intentas crear una cuenta con un email que ya tiene, no sale «error»: se ofrece entrar con ese mismo email, sin volver a escribirlo.',S=>acct(S,'signup'),{st:{email:'marta@email.com',acctErr:'exists'},tip:'En «Crear cuenta» escribe marta@email.com y pulsa Crear cuenta.'});
+add('e9','E','No encontramos tu cuenta','Si al iniciar sesión el email no existe, se ofrece crear la cuenta con ese email. Nadie se queda atascado por haberse equivocado de botón.',S=>acct(S,'login'),{st:{email:'nuevo@email.com',acctErr:'missing'},tip:'En «Iniciar sesión» escribe un email distinto, por ejemplo nuevo@email.com.'});
+
+add('e10','E','Falta la persona imprescindible','Si el plan depende de alguien y aún no ha confirmado, el capitán no puede reservar: los botones se apagan y se dice a quién se espera. Si esa persona dice que no, el plan se cancela para todos antes de gastar nada.',S=>SCR.find(x=>x.id==='c6').render(S),{st:{key:2,keyok:false}});
 
 /* ---------- estado ---------- */
-const INIT={email:'ana@email.com',emailErr:false,code:'',codeErr:false,name:'Ana',nameErr:false,color:C.coral,air:'MAD',near:true,type:'escapada',months:[1,2],nights:2,plan:'Escapada de las de siempre',resp:3,size:6,wk:['','','','','',''],showMiss:false,budget:150,notifEmail:true,notifPush:false};
-const DEMO={...INIT,code:'482917',wk:['y','n','y','m','n','y']};
-let S={...INIT,months:[...INIT.months],wk:[...INIT.wk]};
+const INIT={email:'ana@email.com',emailErr:false,code:'',codeErr:false,name:'Ana',nameErr:false,color:C.coral,air:'MAD',near:true,type:'escapada',months:[1,2],nights:2,plan:'Escapada de las de siempre',resp:3,size:6,wk:['','','','','',''],showMiss:false,budget:150,nobud:false,exp:[],paid:{},xt:'',xa:'',xby:0,key:-1,keyok:false,cap:-1,notifEmail:true,notifPush:false,mode:'signup',acctErr:'',friends:[],newName:'',friendErr:'',gname:'',gother:false};
+const fresh=()=>({...INIT,months:[...INIT.months],wk:[...INIT.wk],friends:[...INIT.friends],exp:[],paid:{}});
+const DEMO={...INIT,code:'482917',wk:['y','n','y','m','n','y'],friends:['Lucía','Marta','Carla','Irene','Paula'],gname:'Marta',exp:[{t:'Casa',amt:252,by:0},{t:'Cena',amt:138,by:2}],paid:{},xt:'Casa',xa:'252',key:2,keyok:true,cap:1};
+let S=fresh();
 let cur='a1',hist=[];
 const byId=id=>SCR.find(x=>x.id===id);
 const devH=678, devW=338;
@@ -501,9 +580,11 @@ function back(){cur=hist.pop()||cur;render(true)}
 function toast(t){const old=$('.toast',sc);old&&old.remove();const d=document.createElement('div');d.className='toast';d.textContent=t;sc.appendChild(d);setTimeout(()=>d.remove(),2200)}
 function rerender(){render(false)}
 const EMAIL=/^\S+@\S+\.\S{2,}$/;
+const KNOWN=['marta@email.com'];
+function addFriend(n){n=(n||'').trim();if(!n){S.friendErr='Escribe un nombre.';return false}if(S.friends.some(f=>f.toLowerCase()===n.toLowerCase())){S.friendErr='Ya has añadido a '+S.friends.find(f=>f.toLowerCase()===n.toLowerCase())+'.';return false}if(S.friends.length>=19){S.friendErr='Máximo 20 personas.';return false}S.friends.push(n[0].toUpperCase()+n.slice(1));S.friendErr='';S.newName='';return true}
 
 dev.addEventListener('click',e=>{
-  const t=e.target.closest('[data-go],[data-back],[data-act],[data-color],[data-air],[data-type],[data-month],[data-nights],[data-resp],[data-size],[data-wk],[data-bud],[data-tg],[data-toast]');
+  const t=e.target.closest('[data-go],[data-back],[data-act],[data-color],[data-air],[data-type],[data-month],[data-nights],[data-resp],[data-size],[data-wk],[data-bud],[data-bmode],[data-pay],[data-xby],[data-key],[data-cpick],[data-tg],[data-toast],[data-rm],[data-sug],[data-gpick],[data-gother]');
   if(!t)return;const d=t.dataset;
   if('back' in d)return back();
   if(d.color){S.color=d.color;return rerender()}
@@ -514,21 +595,42 @@ dev.addEventListener('click',e=>{
   if(d.resp){S.resp=+d.resp;return rerender()}
   if(d.size){S.size=Math.max(2,Math.min(20,S.size+ +d.size));return rerender()}
   if(d.wk){const [i,v]=d.wk.split(':');S.wk[+i]=v;return rerender()}
+  if(d.cpick!==undefined){S.cap=S.cap===+d.cpick?-1:+d.cpick;return rerender()}
+  if(d.key!==undefined){S.key=S.key===+d.key?-1:+d.key;return rerender()}
+  if(d.pay){S.paid={...S.paid,[d.pay]:!S.paid[d.pay]};return rerender()}
+  if(d.xby!==undefined){S.xby=+d.xby;return rerender()}
+  if(d.bmode){S.nobud=d.bmode==='free';return rerender()}
   if(d.bud){S.budget=+d.bud;return rerender()}
   if(d.tg){S[d.tg]=!S[d.tg];return rerender()}
+  if(d.rm!==undefined){const r=+d.rm;if(S.key===r)S.key=-1;else if(S.key>r)S.key--;S.friends.splice(r,1);S.friendErr='';return rerender()}
+  if(d.sug){addFriend(d.sug);return rerender()}
+  if(d.gpick){S.gname=d.gpick;S.gother=false;S.nameErr=false;return rerender()}
+  if(d.gother!==undefined){S.gother=d.gother==='1';S.gname='';S.nameErr=false;return rerender()}
   if(d.toast)return toast(d.toast);
   if(d.act){const a=d.act;
     if(a==='back')return back();
     if(a.startsWith('toast:'))return toast(a.slice(6));
-    if(a==='mail'){if(EMAIL.test(S.email.trim())){S.emailErr=false;return go('a3')}S.emailErr=true;return rerender()}
+    if(a==='mail'){const em=S.email.trim().toLowerCase();if(!EMAIL.test(em)){S.emailErr=true;S.acctErr='';return rerender()}S.emailErr=false;S.mode=d.mode||'signup';if(S.mode==='signup'&&KNOWN.includes(em)){S.acctErr='exists';return rerender()}if(S.mode==='login'&&!KNOWN.includes(em)&&em!=='ana@email.com'){S.acctErr='missing';return rerender()}S.acctErr='';return go('a3')}
     if(a==='fixmail'){S.email='ana@gmail.com';S.emailErr=false;return rerender()}
+    if(a==='tologin'){S.acctErr='';return go('a2b')}
+    if(a==='tosignup'){S.acctErr='';return go('a2')}
     if(a==='paste'){S.code='482917';S.codeErr=false;return rerender()}
-    if(a==='code'){if(S.code.length<6){S.codeErr='short';return rerender()}if(S.code==='000000'){S.codeErr='wrong';return rerender()}S.codeErr=false;return go('a4')}
+    if(a==='code'){if(S.code.length<6){S.codeErr='short';return rerender()}if(S.code==='000000'){S.codeErr='wrong';return rerender()}S.codeErr=false;return go(S.mode==='login'?'a7':'a4')}
     if(a==='resend'){S.code='';S.codeErr=false;rerender();return toast('Código enviado de nuevo')}
     if(a==='name'){if(!S.name.trim()){S.nameErr=true;return rerender()}S.nameErr=false;return go(d.go)}
     if(a==='months'){if(!S.months.length)return toast('Elige al menos un mes');return go(d.go)}
     if(a==='wkdone'){if(S.wk.some(v=>!v)){S.showMiss=true;return rerender()}S.showMiss=false;return go(d.go)}
     if(a==='restno'){S.wk=S.wk.map(v=>v||'n');S.showMiss=false;return rerender()}
+    if(a==='addf'){addFriend(S.newName);rerender();const nn=$('[data-bind=newName]',sc);nn&&nn.focus();return}
+    if(a==='contacts'){['Lucía','Marta','Carla','Irene','Paula'].forEach(addFriend);S.friendErr='';rerender();return toast('5 contactos añadidos')}
+    if(a==='friends'){if(!S.friends.length){S.friendErr='Añade al menos a una persona para seguir.';return rerender()}S.friendErr='';return go(d.go)}
+    if(a==='gnext'){if(!S.gname.trim()){S.nameErr=true;return rerender()}S.nameErr=false;return go(d.go)}
+    if(a==='capaccept'){S.cap=-1;toast('Ahora eres el capitán');return go(d.go)}
+    if(a==='capsend'){if(S.cap<0)return toast('Elige a alguien');return go(d.go)}
+    if(a==='capcancel'){S.cap=-1;return go(d.go)}
+    if(a==='prefill'){S.xt='Casa';S.xa='252';S.xby=0;return go(d.go)}
+    if(a==='newexp'){S.xt='';S.xa='';S.xby=0;return go(d.go)}
+    if(a==='saveexp'){const v=parseFloat(String(S.xa).replace(',','.'))||0;if(!S.xt.trim()||v<=0){S.nameErr=true;return toast('Pon qué es y cuánto')}S.exp=[...S.exp,{t:S.xt.trim(),amt:v,by:S.xby}];S.paid={};return go(d.go)}
     if(a==='copy')return toast('Enlace copiado');
     if(a==='wa')return toast('Demo: se abriría WhatsApp con el mensaje');
     if(a==='remind')return toast('Recordatorio enviado a Paula');
@@ -540,8 +642,11 @@ dev.addEventListener('input',e=>{
   if(k==='budget'){S.budget=+t.value;t.style.setProperty('--p',(S.budget-60)/340*100+'%');$('.bn',sc).textContent=S.budget+' €';$('#ins',sc).textContent=`Con ${S.budget} € suelen salir ${nHint(S)} de 12 destinos.`;$$('[data-bud]',sc).forEach(b=>b.setAttribute('aria-pressed',+b.dataset.bud===S.budget));return}
   if(k==='code'){S.code=t.value.replace(/\D/g,'').slice(0,6);S.codeErr=false;rerender();const n=$('[data-bind=code]',sc);n&&n.focus();return}
   if(k==='name'){S.name=t.value;S.nameErr=false;rerender();const n=$('[data-bind=name]',sc);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}return}
+  if(k==='xt'||k==='xa'){S[k]=t.value;rerender();const n=$('[data-bind='+k+']',sc);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}return}
+  if(k==='gname'){S.gname=t.value;S.nameErr=false;rerender();const n=$('[data-bind=gname]',sc);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}return}
   S[k]=t.value;if(k==='email'&&S.emailErr&&EMAIL.test(t.value)){S.emailErr=false}
 });
+dev.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-bind=newName]')){e.preventDefault();addFriend(S.newName);rerender();const n=$('[data-bind=newName]',sc);n&&n.focus()}});
 notes.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const i=SCR.indexOf(byId(cur));if(t.hasAttribute('data-prev')&&i>0){hist=[];go(SCR[i-1].id,false)}if(t.hasAttribute('data-next')&&i<SCR.length-1){hist=[];go(SCR[i+1].id,false)}});
 menu.addEventListener('click',e=>{const t=e.target.closest('[data-open]');if(!t)return;hist=[];go(t.dataset.open,false);$('#live').scrollIntoView({block:'start',behavior:'smooth'})});
 
@@ -554,7 +659,7 @@ board.addEventListener('click',e=>{const t=e.target.closest('[data-open]');if(t)
 board.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const t=e.target.closest('[data-open]');if(t){e.preventDefault();openLive(t.dataset.open)}}});
 
 function setView(v){const live=v==='live';$('#live').hidden=!live;board.hidden=live;$('#vLive').setAttribute('aria-pressed',live);$('#vBoard').setAttribute('aria-pressed',!live);if(live)sizeDev()}
-function openLive(id){S={...INIT,months:[...INIT.months],wk:[...INIT.wk],...(byId(id).st?{}:{})};hist=[];cur=id;setView('live');render(true);$('#live').scrollIntoView({block:'start',behavior:'smooth'})}
+function openLive(id){S=fresh();hist=[];cur=id;setView('live');render(true);$('#live').scrollIntoView({block:'start',behavior:'smooth'})}
 $('#vLive').onclick=()=>{setView('live');if(history.replaceState)history.replaceState(null,'','#'+cur)};
 $('#vBoard').onclick=()=>{setView('board');if(history.replaceState)history.replaceState(null,'','#board')};
 

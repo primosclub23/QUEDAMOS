@@ -10,7 +10,7 @@ Web (después app) para que un grupo cierre **cuándo, dónde y a qué precio** 
 
 - 2026-12-06: **prototipo de diseño** (landing con demos interactivas), solo front, sin backend ni datos reales. Todo lo que se ve (findes, precios, restaurantes, nombres) es de ejemplo.
 
-- 2026-12-06: **recorrido de la app** (`app/index.html`): 31 pantallas clicables, del registro al plan cerrado, más los fallos.
+- 2026-12-06: **recorrido de la app** (`app/index.html`): 43 pantallas clicables, del registro al plan cerrado, más los fallos.
 
 ## Dónde está
 
@@ -21,7 +21,7 @@ Web (después app) para que un grupo cierre **cuándo, dónde y a qué precio** 
 
 ## Recorrido de la app
 
-Cinco carriles: **A** registro (6), **B** crear plan (6), **C** invitado por enlace (7), **D** resultado y confirmación (5), **E** cuando algo sale mal (7). Cada pantalla tiene su nota «Por qué así».
+Cinco carriles: **A** registro (8: crear cuenta e iniciar sesión separados), **B** crear plan (7), **C** invitado por enlace (7), **D** resultado, confirmación, capitán y gastos (11), **E** cuando algo sale mal (10). Cada pantalla tiene su nota «Por qué así».
 
 Reglas de diseño para que no induzca al error:
 1. Una decisión por pantalla.
@@ -30,7 +30,11 @@ Reglas de diseño para que no induzca al error:
 4. Se revisa antes de enviar y cada línea tiene «Editar».
 5. Lenguaje de amigos (Puedo / Quizá / No), sin jerga.
 6. Quien recibe un enlace **no necesita cuenta**; quien organiza entra con Apple, Google o código por email (sin contraseñas).
-7. Los findes no vienen marcados por defecto: así nadie dice «no puedo» sin querer.
+7. **Los amigos se eligen por plan**, no en el registro (con unos apetece un plan y con otros otro): B1 «¿Qué organizáis?» y B1B «¿Con quién vas?». El invitado toca su nombre en la lista (G2) en vez de escribirlo.
+8. **Presupuesto opcional** (G5): «Con tope» o «Sin límite»; el plan se calcula con el tope más bajo de quienes lo pongan.
+9. **Persona imprescindible** (★ en «¿Con quién vas?»): si el plan depende de alguien (despedida, cumple), el capitán no puede reservar hasta que confirme (pantalla E10).
+10. **Capitán**: quien organiza reserva el alojamiento y adelanta el dinero (C6) y puede pasar el cargo pidiéndolo: la otra persona debe aceptar (C9–C11) y hasta entonces sigue siendo capitán. **Gastos** (C7/C8): se reparte a partes iguales y se simplifican las deudas al mínimo de pagos; se marcan como pagados a mano, la app no mueve dinero.
+11. Los findes no vienen marcados por defecto: así nadie dice «no puedo» sin querer.
 
 Cómo está hecho: cada pantalla es una función `render(estado)` registrada con `add(id, carril, título, nota, render, {st, tip})`. Las variantes de error reutilizan la pantalla normal con un estado distinto (`st`). El tablero pinta todas con un estado de ejemplo y animaciones desactivadas.
 
@@ -38,10 +42,13 @@ Hecho solo con ejemplos: no hay backend, ni envío real de email, ni vuelos real
 
 ## Bugs y lecciones
 
+- **`st` en una pantalla pisa el estado en vivo** (2026-12-07): las pantallas con `st` lo reaplican al navegar, así que borraban los gastos añadidos. `st` solo para variantes de error; el estado de ejemplo va en `DEMO`.
 - **Letras cortadas en titulares** (2026-12-06): el contenedor de cada palabra del efecto de aparición tenía `overflow:hidden` con casi nada de margen, y recortaba cursivas, acentos y trazos que bajan. Solución: margen interior por los cuatro lados compensado con margen negativo.
 - **Animación que pisaba `scale`**: una animación con `fill-mode: forwards` que animaba `scale` anulaba el `scale` fijo en CSS de las pegatinas en móvil. Se anima `translate`/`opacity` y se deja `scale` solo para el tamaño.
 - **Verificar «Verificar» con el código vacío** decía «código incorrecto» y ocultaba el botón de pegar. Ahora distingue «faltan cifras» de «incorrecto».
 - **Animaciones y captura**: con el panel del navegador oculto las animaciones se pausan y las capturas salen grises; en el tablero se desactivan las animaciones.
+
+- **Título que confunde** (2026-12-07): «¿Cómo te llaman tus amigos?» parecía pedir los nombres de los amigos. Ahora «¿Cómo te llamas?» y los amigos van en su propio paso.
 
 ## Dirección visual
 
