@@ -35,6 +35,6 @@ jobs:
           if [ -d supabase/functions ]; then
             for d in supabase/functions/*/; do
               n=$(basename "$d")
-              supabase functions deploy "$n" --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt
+              supabase functions deploy "$n" --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --yes
             done
           fi
