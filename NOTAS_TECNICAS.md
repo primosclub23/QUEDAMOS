@@ -100,6 +100,17 @@ Conclusión provisional: la app **no necesita reservar**. Para el MVP basta Trav
 
 Sin investigar: geocodificación (pasar barrios a coordenadas), coste real de Google Places a escala, y si Travelpayouts cubre precios por trayecto para el cálculo de «reparto justo».
 
+## Backend: Supabase (propuesto 2026-12-07, pendiente de crear)
+
+Comprobado en la documentación de Supabase y en guías de terceros; los números de la capa gratis **hay que confirmarlos en su página de precios**.
+
+- **Capa gratis:** ~2 proyectos activos, 500 MB de base de datos por proyecto, ~50.000 usuarios activos al mes (una guía antigua decía 10.000), y los proyectos gratis **se pausan por inactividad** (una fuente dice 1 semana). Pro cuesta ~25 $/mes.
+- **Región:** elegir una región concreta de la UE, no «Europe» genérica (esa incluye Londres y Zúrich, que no son UE): Irlanda, París, Frankfurt o Estocolmo. Recomendada: Frankfurt (`eu-central-1`).
+- **Login por código de email:** el remitente de Supabase incluido envía **solo 2 emails/hora y solo a miembros del equipo**, así que el login sin contraseña **exige SMTP propio** (Brevo, Resend…). Con SMTP propio el límite por defecto sería ~30/hora (sin verificar). Para mandar bien conviene un dominio propio.
+- **Apple y Google:** para más adelante; Apple exige cuenta de pago de desarrollador.
+- **Git:** esquema en `supabase/migrations/` y despliegue con `supabase db push` desde GitHub Actions; funciona en todos los planes. La integración con ramas de vista previa es solo Pro. **No tocar el esquema desde el panel web** (rompe el historial de migraciones; si pasa, `supabase db pull`).
+- **Claves:** `anon` es pública por diseño; la `service_role` y la contraseña de la base de datos **nunca** al repositorio ni al chat; van como secretos de GitHub Actions y en `.env`.
+
 ## Pendiente / ideas
 
 - Elegir nombre y dominio; mirar SEO (landing por intención: "organizar viaje con amigos", "cuadrar fechas").
@@ -113,3 +124,11 @@ Sin investigar: geocodificación (pasar barrios a coordenadas), coste real de Go
 ## Nota de entorno
 
 El servidor de vista previa de la app no pudo arrancar desde la carpeta `Desktop` por permisos de macOS; se sirvió con `python3 -m http.server` desde Bash.
+
+
+## Backend: migraciones y CI (2026-12-07)
+
+- `supabase/migrations/20261207100000_initial_schema.sql`: tablas `plans`, `members`, `responses`, `expenses`, `settlements`, RLS activada en todas.
+- Organizador = cuenta Supabase Auth (RLS: solo ve/edita sus planes). Invitado = sin cuenta: el rol `anon` no tiene acceso a tablas; solo funciones `security definer`: `get_plan_public(token)`, `claim_member(token, member_id)` (devuelve secreto, se guarda su hash), `join_plan(token, nombre)`, `submit_response(token, member_id, secreto, respuestas)`. Organizador: `create_plan(...)`.
+- Despliegue: `.github/workflows/supabase.yml` ejecuta `supabase db push` en cada push a `main` que toque `supabase/`. Secretos de GitHub (los pone la persona en Settings > Secrets > Actions): `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`.
+- Verificado: sintaxis SQL/plpgsql con pglast (39 sentencias, 4 funciones plpgsql). **No ejecutado contra Postgres real** (sin Docker): el primer `db push` en CI es la primera prueba real. Nunca editar el esquema en el panel; todo por migraciones.
