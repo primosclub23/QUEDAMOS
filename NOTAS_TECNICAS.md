@@ -162,3 +162,8 @@ El servidor de vista previa de la app no pudo arrancar desde la carpeta `Desktop
 - `.htaccess` (solo en `/quedamos/`): HTTPS forzado, `Options -Indexes`, `DirectoryIndex index.html`, bloquea `.env`, `.py`, `.md`, etc.
 - Supabase (hay que ponerlo a mano): Site URL `https://primosclub23.com/quedamos/` y Redirect URLs `https://primosclub23.com/quedamos/` y `https://primosclub23.com/quedamos/acceso.html`.
 - Login verificado en producción (2026-12-07): https://primosclub23.com/quedamos/acceso.html con un correo ajeno; remitente no-reply@primosclub23.com, sin spam.
+
+## Aeropuerto de origen en el flujo real (2026-12-07)
+
+- `plan.html`: en planes de tipo `escapada` cada persona elige su aeropuerto de salida (buscador sobre `app/airports.json`, mismo ranking que el prototipo: coincidencia ×10 − grande×4 − España×2 − popularidad/50). Se guarda en `answers.origin` (IATA) y es obligatorio para guardar; el organizador ve «Salidas» agrupadas.
+- Precios (pendiente): Travelpayouts Data API, endpoint `GET https://api.travelpayouts.com/aviasales/v3/prices_for_dates` con cabecera `X-Access-Token`; devuelve precios en caché de búsquedas de usuarios de Aviasales (últimas ~48 h), límite 600 (según su tabla de límites, vigente desde 14-06-2024). Requiere cuenta Travelpayouts y programa Aviasales conectado. El token NO puede ir en el navegador: irá en una Edge Function de Supabase (secreto). Parámetros exactos de v3 sin verificar en docs oficiales.

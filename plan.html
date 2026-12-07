@@ -28,6 +28,7 @@
   .chk{display:flex;gap:10px;align-items:center;margin:0 0 6px}.chk input{width:auto;margin:0}
   #msg{min-height:22px;color:var(--coral);font-size:16px;font-weight:600;margin-top:14px;padding:0 4px}.ok{color:var(--lime)!important}
   .bar{height:8px;border-radius:6px;background:#2a2420;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--lime)}
+  .air{background:var(--card);border-radius:12px;margin:-4px 0 10px;overflow:hidden}.air button{background:none;color:var(--paper);font-weight:400;text-align:left;margin:0;border-radius:0;padding:10px 14px;border-bottom:1px solid #2a2420}.air small{display:block}
   small{opacity:.65} a{color:var(--lime)} [hidden]{display:none!important}
 </style>
 </head>
@@ -42,6 +43,22 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const token = new URLSearchParams(location.search).get('t');
 const base = location.origin + location.pathname;
 const fmt = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-ES', { weekday:'short', day:'numeric', month:'short' });
+let AIR = null;
+const loadAir = async () => { if (!AIR){ try { AIR = await (await fetch('app/airports.json')).json(); } catch { AIR = []; } } return AIR; };
+const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function airSearch(q){
+  q = norm(q.trim()); if (q.length < 2) return [];
+  const out = [];
+  for (const a of AIR){
+    const [iata, name, city, cc, , , cityEn, big, pop] = a;
+    const c = norm(city), n = norm(name), ce = norm(cityEn);
+    let t = norm(iata) === q ? 0 : (c.startsWith(q) || ce.startsWith(q)) ? 1 : n.startsWith(q) ? 2 : (c.includes(q) || ce.includes(q) || n.includes(q)) ? 3 : -1;
+    if (t < 0) continue;
+    out.push([t * 10 - (big ? 4 : 0) - (cc === 'ES' ? 2 : 0) - Math.min(pop || 0, 100) / 50, a]);
+  }
+  return out.sort((x, y) => x[0] - y[0]).slice(0, 4).map(x => x[1]);
+}
+const airName = i => { const a = (AIR || []).find(x => x[0] === i); return a ? `${a[2]} (${a[0]})` : i; };
 const KINDS = { escapada:'Escapada', cena:'Cena', otro:'Otro plan' };
 const err = e => say((e && e.message) || 'Algo ha fallado.');
 
@@ -95,6 +112,8 @@ async function guest(keepMsg){
   if (error) return err(error);
   if (!plan){ app.innerHTML = '<h1>Enlace no válido</h1><p>Pídele a quien organiza que te lo vuelva a mandar.</p>'; return; }
   const dates = (plan.settings && plan.settings.dates) || [];
+  await loadAir();
+  const isTrip = plan.kind === 'escapada';
   let me = saved();
   const { data:{ session } } = await sb.auth.getSession();
   let owner = null;
@@ -115,7 +134,7 @@ async function guest(keepMsg){
       `<h2>¿No estás en la lista?</h2><input id="newname" placeholder="Tu nombre" maxlength="40"><button class="sec" id="join">Unirme</button>`;
   } else {
     const mem = plan.members.find(m => m.id === me.member_id);
-    body = `<h2>Hola, ${esc(mem ? mem.name : '')}</h2><p>Marca cuándo puedes.</p><div id="days"></div>
+    body = `<h2>Hola, ${esc(mem ? mem.name : '')}</h2>${isTrip ? `<h2>¿Desde dónde sales?</h2><input id="air" placeholder="Ciudad o aeropuerto (ej. Madrid, BCN)" autocomplete="off"><div id="airres" class="air" hidden></div><p id="airsel" style="margin-top:-4px"></p>` : ''}<h2>¿Cuándo puedes?</h2><div id="days"></div>
       <input id="budget" type="number" min="0" inputmode="numeric" placeholder="Tope por persona en € (opcional)">
       <button id="save">${prev ? 'Actualizar mis respuestas' : 'Guardar mis respuestas'}</button>`;
   }
@@ -141,13 +160,25 @@ async function guest(keepMsg){
     document.getElementById('days').innerHTML = dates.map(d => `<div class="row"><span>${fmt(d)}</span><div class="seg">
       ${[['si','Puedo'],['qz','Quizá'],['no','No']].map(([c,l]) => `<label><input type="radio" name="d${d}" value="${c}"><span class="${c}">${l}</span></label>`).join('')}</div></div>`).join('');
     if (prev){ Object.entries(prev.days || {}).forEach(([d,v]) => { const r = app.querySelector(`input[name="d${d}"][value="${v}"]`); if (r) r.checked = true; }); if (prev.budget != null) document.getElementById('budget').value = prev.budget; }
+    let origin = (prev && prev.origin) || null;
+    if (isTrip){
+      const sel = () => { document.getElementById('airsel').innerHTML = origin ? '✈️ Sales desde <b>' + esc(airName(origin)) + '</b>' : ''; };
+      sel();
+      document.getElementById('air').oninput = e => {
+        const r = airSearch(e.target.value), box = document.getElementById('airres');
+        box.hidden = !r.length;
+        box.innerHTML = r.map(a => `<button data-i="${a[0]}">${esc(a[2])} · ${esc(a[1])}<small>${esc(a[0])}</small></button>`).join('');
+        box.querySelectorAll('button').forEach(b => b.onclick = () => { origin = b.dataset.i; box.hidden = true; e.target.value = ''; sel(); });
+      };
+    }
     document.getElementById('save').onclick = async () => {
+      if (isTrip && !origin) return say('Elige tu aeropuerto de salida.');
       const days = {}; let missing = 0;
       dates.forEach(d => { const r = app.querySelector(`input[name="d${d}"]:checked`); if (r) days[d] = r.value; else missing++; });
       if (missing) return say(`Te faltan ${missing} día${missing > 1 ? 's' : ''} por marcar.`);
       const b = document.getElementById('budget').value;
       say('Guardando…', true);
-      const { error } = await sb.rpc('submit_response', { p_token: token, p_member_id: me.member_id, p_secret: me.secret, p_answers: { days, budget: b === '' ? null : Number(b) } });
+      const { error } = await sb.rpc('submit_response', { p_token: token, p_member_id: me.member_id, p_secret: me.secret, p_answers: { days, budget: b === '' ? null : Number(b), ...(isTrip ? { origin } : {}) } });
       if (error){ if (/comprobar/i.test(error.message)) localStorage.removeItem(keyOf(token)); return err(error); }
       say('Guardado ✅ Puedes volver a cambiarlo.', true); guest(true);
     };
@@ -169,8 +200,10 @@ async function guest(keepMsg){
     });
     const best = rows.reduce((m, r) => (r.si.length > m.si.length || (r.si.length === m.si.length && r.qz.length > m.qz.length)) ? r : m, rows[0]);
     const caps = rs.map(m => m.responses.answers.budget).filter(x => x != null);
+    const byO = {}; rs.forEach(m => { const o = m.responses.answers.origin; if (o) (byO[o] = byO[o] || []).push(m.name); });
+    const originsHtml = Object.keys(byO).length ? `<h2>Salidas</h2>` + Object.entries(byO).map(([o, ns]) => `<div class="card">✈️ <b>${esc(airName(o))}</b><br><small>${esc(ns.join(', '))}</small></div>`).join('') : '';
     document.getElementById('results').innerHTML = rs.length
-      ? `<h2>Resultado hasta ahora</h2>` + rows.map(r => `<div class="card"${r === best && best.si.length ? ' style="outline:2px solid var(--lime)"' : ''}><b>${fmt(r.d)}</b> · ${r.si.length} pueden${r.qz.length ? ` + ${r.qz.length} quizá` : ''}${r === best && best.si.length ? ' · ⭐ mejor opción' : ''}<br><small>${r.si.length ? 'Puede: ' + esc(r.si.join(', ')) : 'Nadie puede seguro'}${r.qz.length ? '<br>Quizá: ' + esc(r.qz.join(', ')) : ''}</small></div>`).join('')
+      ? originsHtml + `<h2>Resultado hasta ahora</h2>` + rows.map(r => `<div class="card"${r === best && best.si.length ? ' style="outline:2px solid var(--lime)"' : ''}><b>${fmt(r.d)}</b> · ${r.si.length} pueden${r.qz.length ? ` + ${r.qz.length} quizá` : ''}${r === best && best.si.length ? ' · ⭐ mejor opción' : ''}<br><small>${r.si.length ? 'Puede: ' + esc(r.si.join(', ')) : 'Nadie puede seguro'}${r.qz.length ? '<br>Quizá: ' + esc(r.qz.join(', ')) : ''}</small></div>`).join('')
         + `<p>Tope del grupo: ${caps.length ? Math.min(...caps) + ' € por persona (el más bajo)' : 'sin límite'}</p>`
       : '<p>Aún no ha respondido nadie.</p>';
   }
