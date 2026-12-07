@@ -355,8 +355,8 @@ footer{background:var(--ink);padding:36px 0 44px}
 <nav class="nav" aria-label="Principal">
   <div class="nav-in">
     <a href="#top" class="logo" aria-label="¿Quedamos? inicio"><i>¿</i>Quedamos<i>?</i></a>
-    <div class="nav-links"><a href="#como">Cómo funciona</a><a href="#prueba">Pruébalo</a><a href="#cenas">Cenas</a><a href="#detalles">Detalles</a><a href="../app/">La app</a></div>
-    <a href="#unete" class="btn btn-lime btn-sm magnetic">Crear plan <span class="arr">→</span></a>
+    <div class="nav-links"><a href="#como">Cómo funciona</a><a href="#prueba">Pruébalo</a><a href="#cenas">Cenas</a><a href="#detalles">Detalles</a><a href="../app/">Recorrido</a></div>
+    <a href="../plan.html" class="btn btn-lime btn-sm magnetic">Crear plan <span class="arr">→</span></a>
   </div>
 </nav>
 
@@ -379,7 +379,7 @@ footer{background:var(--ink);padding:36px 0 44px}
     <h1 class="title" id="title" aria-label="¿Quedamos?"></h1>
     <p class="lede"><span class="serif">Tres años</span> diciendo «a ver cuándo». Pasa un enlace, cada uno marca lo suyo y la app decide <span class="serif">cuándo, dónde y cuánto.</span></p>
     <div class="cta-row">
-      <a href="#unete" class="btn btn-lime magnetic">Crear mi plan <span class="arr">→</span></a>
+      <a href="../plan.html" class="btn btn-lime magnetic">Crear mi plan <span class="arr">→</span></a>
       <a href="#como" class="btn btn-ghost magnetic">Ver cómo funciona</a>
     </div>
   </div>
@@ -533,7 +533,7 @@ footer{background:var(--ink);padding:36px 0 44px}
       </article>
       <article class="card c6 tilt rv">
         <div class="big">Y después de <span class="serif" style="color:var(--lime)">Lisboa</span>, ¿qué?</div>
-        <a href="#unete" class="btn btn-lime magnetic">Siguiente quedada <span class="arr">→</span></a>
+        <a href="../plan.html" class="btn btn-lime magnetic">Siguiente quedada <span class="arr">→</span></a>
       </article>
     </div>
   </div>
@@ -545,16 +545,12 @@ footer{background:var(--ink);padding:36px 0 44px}
   <div class="deco" data-speed="-.08" style="right:-50px;bottom:40px;width:260px;height:260px;border-radius:50%;background:var(--lilac)"></div>
   <div class="wrap" style="position:relative">
     <h2 class="huge split">¿Y si <span class="serif">esta vez</span> sí?</h2>
-    <p class="sub rv">Estamos abriendo con pocos grupos. Deja tu email y te avisamos el primer día.</p>
-    <form class="form rv" id="form" novalidate>
-      <input type="email" placeholder="tu@email.com" aria-label="Tu email" required>
-      <button class="btn magnetic" type="submit">Avísame <span class="arr">→</span></button>
-    </form>
-    <p class="form-msg" id="formMsg" role="status"></p>
+    <p class="sub rv">Crea tu primer plan en un minuto. Entras con un código que te llega al correo: sin contraseñas, y tus amigos no necesitan cuenta.</p>
+    <div class="rv" style="margin-top:34px"><a href="../plan.html" class="btn magnetic" style="background:var(--ink);color:var(--paper)">Crear mi plan <span class="arr">→</span></a></div>
   </div>
 </section>
 
-<footer><div class="wrap f-in mono"><span>¿Quedamos? · prototipo de diseño</span><span>Nombre y dominio provisionales</span><span>Datos de ejemplo</span></div></footer>
+<footer><div class="wrap f-in mono"><span>¿Quedamos?</span><a href="../privacidad.html">Privacidad</a><span>Las demos usan datos de ejemplo</span></div></footer>
 
 <script>
 (()=>{
@@ -731,7 +727,6 @@ let left=23*3600+41*60+9;const cd=$('#cd');
 setInterval(()=>{left=left>0?left-1:0;const h=String(Math.floor(left/3600)).padStart(2,'0'),m=String(Math.floor(left%3600/60)).padStart(2,'0'),s=String(left%60).padStart(2,'0');cd.textContent=`${h}:${m}:${s}`},1000);
 
 /* ---- formulario (demo) ---- */
-$('#form').addEventListener('submit',e=>{e.preventDefault();const v=$('#form input').value.trim();const ok=/^\S+@\S+\.\S+$/.test(v);$('#formMsg').textContent=ok?'Prototipo de diseño: de momento no guardamos ningún email.':'Pon un email válido.'});
 
 /* ---- arranque ---- */
 addEventListener('resize',()=>{measure();sizePhone()});

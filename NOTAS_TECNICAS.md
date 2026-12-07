@@ -223,3 +223,8 @@ El servidor de vista previa de la app no pudo arrancar desde la carpeta `Desktop
 - Conservación: migración 20261207190000 programa con `pg_cron` (diario 03:17) el borrado de planes con más de 12 meses y de cuentas sin planes ni actividad en 12 meses. Extensión `pg_cron` — si la migración fallase en CI, revisar permisos en Supabase.
 - `supabase-js` 2.120.0 alojado en `vendor/supabase.js` (UMD) en vez de CDN de jsDelivr: evita enviar la IP a un tercero y el riesgo de cadena de suministro. Actualizar a mano al subir de versión. El despliegue copia `vendor/` y `privacidad.html`.
 - Pendiente: alojar las tipografías de Google Fonts de `diseno/` y `app/` (envían la IP a Google); revisión por un profesional; exportar datos (portabilidad) hoy solo por correo.
+
+## Landing enlazada con la app real (2026-12-07)
+
+- `diseno/index.html`: los botones «Crear plan / Crear mi plan / Siguiente quedada» y el CTA final llevan a `../plan.html` (sin sesión pide entrar con código; con sesión abre «Nuevo plan»). El formulario falso «Avísame» (no guardaba nada) se eliminó, con su JS. «La app» pasa a llamarse «Recorrido» (el prototipo de 61 pantallas, `app/`). Pie con enlace a Privacidad.
+- Verificado cargando la landing: sin errores de consola y todos los enlaces apuntan donde deben.
