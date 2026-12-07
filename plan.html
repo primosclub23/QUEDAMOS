@@ -125,6 +125,8 @@ async function guest(keepMsg){
   const head = `<h1>${esc(plan.name)}</h1><p>${KINDS[plan.kind]} · ${answered} de ${plan.members.length} han respondido</p>
     <div class="bar"><i style="width:${Math.round(100 * answered / plan.members.length)}%"></i></div>`;
 
+  const keyM = plan.members.find(m => m.id === plan.key_member_id), keyBlock = !!(keyM && plan.key_status !== 'confirmed');
+  const lockMsg = keyBlock ? (plan.key_status === 'declined' ? `🔒 ${esc(keyM.name)} no puede: no reservéis nada todavía.` : `🔒 Nadie reserva hasta que ${esc(keyM.name)} confirme.`) : '';
   const keyBox = !keyM ? '' : plan.key_status === 'confirmed'
     ? `<div class="card">⭐ <b>${esc(keyM.name)}</b> es la persona imprescindible y ya ha confirmado ✅</div>`
     : `<div class="card" style="outline:2px solid #f5c26b">⭐ <b>${esc(keyM.name)}</b> es la persona imprescindible.<br><small>${lockMsg}</small>${me && me.member_id === keyM.id ? `<div class="row" style="margin:10px 0 0"><button style="margin:0" id="key-yes">Sí, cuenten conmigo</button><button class="sec" style="margin:0" id="key-no">No puedo</button></div>` : ''}${plan.key_status === 'declined' ? '<br><small>Cambia la fecha o la persona imprescindible para seguir.</small>' : ''}</div>`;
@@ -148,8 +150,6 @@ async function guest(keepMsg){
       <button class="sec" id="keysave">Guardar</button>
       <h2>Personas</h2>${plan.members.map(m => `<div class="row"><span>${esc(m.name)} <small>${m.answered ? (!m.claimed && !m.is_organizer ? '✅ respondió · nombre liberado' : '✅ respondió') : m.claimed ? 'entró, sin responder' : 'sin entrar'}</small></span>${m.claimed && !m.is_organizer ? `<button class="sec" style="width:auto;margin:0;padding:8px 12px" data-free="${m.id}">Liberar</button>` : ''}</div>`).join('')}
       <div id="results"></div>` : '';
-  const keyM = plan.members.find(m => m.id === plan.key_member_id), keyBlock = !!(keyM && plan.key_status !== 'confirmed');
-  const lockMsg = keyBlock ? (plan.key_status === 'declined' ? `🔒 ${esc(keyM.name)} no puede: no reservéis nada todavía.` : `🔒 Nadie reserva hasta que ${esc(keyM.name)} confirme.`) : '';
   const ch = plan.settings && plan.settings.chosen, N = plan.members.length;
   const addDay = d => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + 1); return x.toISOString().slice(0, 10); };
   const eur = c => (Math.round(c) / 100).toLocaleString('es-ES', { maximumFractionDigits: 2 }) + ' €';
