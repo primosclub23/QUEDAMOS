@@ -121,7 +121,7 @@ async function guest(keepMsg){
   }
   const ownerBox = owner ? `<h2>Enlace para tus amigos</h2><div class="card"><small id="lnk">${esc(base + '?t=' + token)}</small></div>
       <button class="sec" id="copy">Copiar enlace</button>
-      <h2>Personas</h2>${plan.members.map(m => `<div class="row"><span>${esc(m.name)} <small>${m.answered ? '✅ respondió' : m.claimed ? 'entró, sin responder' : 'sin entrar'}</small></span>${m.claimed && !m.is_organizer ? `<button class="sec" style="width:auto;margin:0;padding:8px 12px" data-free="${m.id}">Liberar</button>` : ''}</div>`).join('')}
+      <h2>Personas</h2>${plan.members.map(m => `<div class="row"><span>${esc(m.name)} <small>${m.answered ? (!m.claimed && !m.is_organizer ? '✅ respondió · nombre liberado' : '✅ respondió') : m.claimed ? 'entró, sin responder' : 'sin entrar'}</small></span>${m.claimed && !m.is_organizer ? `<button class="sec" style="width:auto;margin:0;padding:8px 12px" data-free="${m.id}">Liberar</button>` : ''}</div>`).join('')}
       <div id="results"></div>` : '';
   app.innerHTML = head + body + ownerBox + (session ? '<p style="margin-top:18px"><a href="' + base + '">‹ Mis planes</a></p>' : '');
 
