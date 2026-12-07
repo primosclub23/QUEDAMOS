@@ -142,3 +142,4 @@ El servidor de vista previa de la app no pudo arrancar desde la carpeta `Desktop
 - El remitente integrado de Supabase envía 2 correos/hora y solo a miembros del equipo: para uso real, SMTP propio (Resend/Brevo) en Auth > SMTP Settings.
 - Auth > URL Configuration: Site URL y redirect = https://primosclub23.github.io/QUEDAMOS/app/ (más http://127.0.0.1:4174 para pruebas).
 - Verificado: la página carga sin errores de consola. NO verificado: envío y verificación reales del código (depende de SMTP/plantilla).
+- Login verificado de extremo a extremo (2026-12-07): código de 8 cifras por Resend en ~3 s y sesión iniciada. Limitación: sin dominio verificado en Resend solo se envía a la cuenta propietaria; para amigos hace falta dominio propio.

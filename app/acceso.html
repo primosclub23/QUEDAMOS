@@ -33,7 +33,7 @@
   <section id="s-code" hidden>
     <h1>Mira tu correo</h1>
     <p id="sent-to">Escribe el código que te hemos enviado.</p>
-    <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="······">
+    <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="········">
     <button id="b-verify">Entrar</button>
     <button class="link" id="b-back">Usar otro correo</button>
   </section>
@@ -70,7 +70,7 @@ $('b-send').onclick = async () => {
 };
 $('b-verify').onclick = async () => {
   const token = $('code').value.replace(/\D/g,'');
-  if (token.length < 6) return say('Escribe el código completo.');
+  if (token.length < 8) return say('Escribe el código completo.');
   $('b-verify').disabled = true; say('Comprobando…');
   const { error } = await sb.auth.verifyOtp({ email, token, type:'email' });
   $('b-verify').disabled = false;
