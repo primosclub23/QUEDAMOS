@@ -253,6 +253,7 @@ a{color:inherit;text-decoration:none}
 .air.tight{gap:6px}.air.tight button{min-height:50px}.air button.done{opacity:.5}
 .xf{display:flex;flex-direction:column;flex:1;min-height:0}.xf .chip{min-height:36px;padding:0 12px;font-size:.84rem}.xf .chips{gap:6px}.xf .fld{margin-bottom:6px}.xf .fld input{height:46px}.xf .lab{margin:8px 0 5px}.xf .hd{margin-bottom:4px}
 .airq{width:100%;height:50px;border-radius:16px;border:2px solid rgba(14,11,20,.14);background:#fff;padding:0 16px;font-size:1rem;font-weight:600;outline:0;margin-bottom:10px;transition:border-color .2s,box-shadow .2s}.airq:focus{border-color:var(--ink);box-shadow:0 0 0 4px rgba(215,255,61,.6)}
+.opt.one>span:last-child{min-width:0;flex:1}.opt.one b,.opt.one small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .addrow{display:flex;gap:8px;margin-bottom:8px}.addrow input{flex:1;min-width:0;height:56px;border-radius:16px;border:2px solid rgba(14,11,20,.14);background:#fff;padding:0 16px;font-size:1.02rem;font-weight:600;outline:0;transition:border-color .2s,box-shadow .2s}.addrow input:focus{border-color:var(--ink);box-shadow:0 0 0 4px rgba(215,255,61,.6)}
 .addb{min-width:86px;border-radius:16px;background:var(--ink);color:var(--lime);font-weight:800;font-size:.95rem}.addb:active{transform:scale(.96)}
 .fchs{display:flex;flex-wrap:wrap;gap:7px;margin:2px 0 8px;max-height:150px;overflow:auto}.fch{display:inline-flex;align-items:center;gap:8px;padding:5px 5px 5px 5px;border-radius:99px;background:#fff;border:2px solid rgba(14,11,20,.12);font-weight:700;font-size:.9rem}.fch .av{border:0}.fch .x.st{background:var(--lime);color:var(--ink)}.fch .x{width:30px;height:30px;border-radius:50%;background:rgba(14,11,20,.08);font-size:1.15rem;line-height:1;display:grid;place-items:center}
@@ -583,8 +584,17 @@ add('e10','E','Falta la persona imprescindible','Si el plan depende de alguien y
 const DAYS=['Vie 11 dic','Sáb 12 dic','Jue 17 dic','Vie 18 dic','Sáb 19 dic','Dom 20 dic'];
 const CITIES=['Madrid','Barcelona','Valencia','Sevilla'],CUIS=['Española','Italiana','Japonesa','Mexicana','Cualquiera'],BARR=['Centro','Chamberí','Malasaña','Salamanca','Lavapiés'],DIET=['Vegetariano','Sin gluten','Sin marisco','Sin restricciones'];
 const PR=['Sin límite','€','€€','€€€'],PRT=['Sin límite de precio','Hasta 20 € por persona','De 20 a 40 € por persona','Más de 40 € por persona'];
-const RESTS=[['Casa Lola','Española','€€','26 €','9 min'],['Trattoria Nonna','Italiana','€€','24 €','12 min'],['Kōbō Ramen','Japonesa','€','17 €','7 min']];
-const restOf=S=>S.drest>=0?RESTS[S.drest]:[S.rcust.trim()||'Vuestro sitio','Elegido por vosotros','',(parseFloat(S.rpp)>0?S.rpp+' €':'—'),'—'];
+const RESTS=[['Casa Lola','Española','','','Calle de ejemplo, 12'],['Trattoria Nonna','Italiana','','','Calle de ejemplo, 8'],['Kōbō Ramen','Japonesa','','','Calle de ejemplo, 21']];
+let RREAL=null;
+const CATES={Tapas:'Tapas',Spanish:'Española',Italian:'Italiana',Pizza:'Pizzería','Pizzeria':'Pizzería',Japanese:'Japonesa',Sushi:'Sushi',Mexican:'Mexicana',Argentinian:'Argentina',Burger:'Hamburguesas',Steakhouse:'Parrilla',Seafood:'Marisco',Asian:'Asiática',Chinese:'China',Thai:'Tailandesa',Indian:'India',Mediterranean:'Mediterránea',French:'Francesa',Greek:'Griega',Ramen:'Ramen',Taco:'Tacos',Bistro:'Bistró',Restaurant:'Restaurante',Peruvian:'Peruana',Korean:'Coreana','Vegan and Vegetarian Restaurant':'Vegetariana'};
+const FOODW=['restaurant','tapas','spanish','italian','pizza','japanese','sushi','mexican','argentin','burger','steak','seafood','asian','chinese','thai','indian','vegan','vegetarian','mediterranean','french','greek','ramen','taco','bistro','tavern','grill','peruvian','korean','vietnamese','lebanese','middle eastern','paella','gastro'];
+const CUISW={Española:['spanish','tapas'],Italiana:['italian','pizza'],Japonesa:['japanese','sushi','ramen'],Mexicana:['mexican','taco']};
+const catEs=c=>CATES[c]||Object.keys(CATES).reduce((r,k)=>r||(c.includes(k)?CATES[k]:''),'')||c;
+function restList(S){const key=S.dcity==='Madrid'?'Madrid/'+(S.dbar||'Centro'):S.dcity;const raw=RREAL&&RREAL[key];if(!raw)return RESTS;
+ const want=(S.dcuis||[]).flatMap(c=>CUISW[c]||[]);
+ const rows=raw.filter(p=>p.c.some(c=>FOODW.some(w=>c.toLowerCase().includes(w)))).map(p=>{const cs=p.c.map(c=>c.toLowerCase());const m=want.some(w=>cs.some(c=>c.includes(w)));return[(m?-3:0)+(p.w?-1:0)+p.d/1000,p]}).sort((a,b)=>a[0]-b[0]).slice(0,3);
+ return rows.length?rows.map(([,p])=>[p.n,catEs(p.c.find(c=>FOODW.some(w=>c.toLowerCase().includes(w)))||p.c[0]),'','',p.a||'',p.w||'']):RESTS}
+const restOf=S=>S.drest>=0?(restList(S)[S.drest]||restList(S)[0]):[S.rcust.trim()||'Vuestro sitio','Elegido por vosotros','',(parseFloat(S.rpp)>0?S.rpp+' €':'—'),'—'];
 const hOf=S=>S.hcust.trim()?{n:S.hcust.trim(),t:parseFloat(String(S.htot).replace(',','.'))||0,mine:true}:{n:'Casa en Alfama · 6 personas',t:252,mine:false};
 const nP=S=>S.friends.length?S.friends.length+1:6;
 const dayList=S=>(S.ddays.length?S.ddays:[1,3,4]).map(i=>DAYS[i]);
@@ -599,8 +609,8 @@ add('f1','F','¿Qué día os va?','Se proponen pocos días (hasta 4) para que ca
 add('f2','F','Dónde y a qué precio','Ciudad, tipo de cocina y precio, todo con toques. El precio se explica en euros («Hasta 20 €»), no con símbolos sueltos, y «Sin límite» existe: no todo el mundo quiere poner tope. Cada amigo dirá después desde qué zona viene y se busca el punto medio.',S=>`${sb()}${tb({step:4,of:5})}${H('¿Dónde y a qué precio?')}
 <div class="lab" style="margin-top:0">Ciudad</div><div class="chips">${CITIES.map(c=>`<button class="chip" data-dcity="${c}" aria-pressed="${S.dcity===c}">${c}</button>`).join('')}</div>
 <div class="lab">Qué os apetece</div><div class="chips">${CUIS.map(c=>`<button class="chip" data-dcuis="${c}" aria-pressed="${S.dcuis.includes(c)}">${c}</button>`).join('')}</div>
-<div class="lab">Precio por persona</div><div class="sgm" role="group">${[1,2,3,0].map(v=>`<button data-dprice="${v}" aria-pressed="${S.dprice===v}">${PR[v]}</button>`).join('')}</div>
-<p class="hnt">${PRT[S.dprice]}.</p>
+<div class="lab" style="margin-top:8px">Precio por persona</div><div class="sgm" role="group">${[1,2,3,0].map(v=>`<button data-dprice="${v}" aria-pressed="${S.dprice===v}">${PR[v]}</button>`).join('')}</div>
+<p class="hnt" style="margin:0">${PRT[S.dprice]}. Se comprueba al reservar.</p>
 <div class="bot">${B('Revisar',{go:'f3'})}</div>`);
 
 add('f3','F','Revisa y crea (cena)','Igual que en las escapadas: nada se envía hasta aquí y cada línea se puede editar. Al crear, se pasa por el enlace del grupo de siempre.',S=>`${sb()}${tb({step:5,of:5})}${H('Revisa y listo','Todavía no se envía nada a nadie.')}
@@ -628,8 +638,9 @@ add('f6','F','Qué no puedes comer','Una pregunta que evita el error más incóm
 
 add('f7','F','¡Ya hay cena!','Mejor día, zona y tres sitios con precio, tipo y minutos de media. Se explica qué se ha tenido en cuenta (zonas, precio, restricciones). La recomendación viene elegida; se puede cambiar con un toque.',S=>`${sb()}<div class="hd" style="margin-top:14px"><h2>¡Ya hay cena!</h2><p>Con las respuestas de los ${nP(S)}, esto os encaja.</p></div>
 <div class="inv" style="margin-bottom:10px"><span class="mono" style="position:relative;z-index:1">${slotTxt(S).toUpperCase()} · ${S.dcity.toUpperCase()}</span><h3 style="position:relative;z-index:1">${dayList(S)[0]}</h3><div class="tags"><span>6 de 6 pueden</span><span>Zona: Malasaña</span></div></div>
-${RESTS.map((r,i)=>`<button class="opt" data-drest="${i}" aria-pressed="${S.drest===i}"><span class="oi" style="--c:${COLORS[i]}">${r[0][0]}</span><span><b>${r[0]}</b><small>${r[1]} · ${r[2]} · ~${r[3]} por persona · ${r[4]} de media</small></span></button>`).join('')}
+${restList(S).map((r,i)=>`<button class="opt one" data-drest="${i}" aria-pressed="${S.drest===i}"><span class="oi" style="--c:${COLORS[i]}">${r[0][0]}</span><span><b>${r[0]}</b><small>${r[1]} · Precio por confirmar${r[4]?' · '+r[4]:''}</small></span></button>`).join('')}
 ${S.drest<0?`<button class="opt" aria-pressed="true"><span class="oi" style="--c:${C.sky}">${(S.rcust.trim()||'V')[0].toUpperCase()}</span><span><b>${restOf(S)[0]}</b><small>Elegido por vosotros</small></span></button>`:''}
+<p class="hnt" style="margin:2px 0 0">Sin precio en los datos: <b>comprobadlo al reservar</b>.</p>
 <div class="bot">${B('Reservar mesa',{c:'lime',go:'f8'})}${L('¿Queréis otro sitio? Añádelo tú','f11')}</div>`);
 
 add('f8','F','Reserva la mesa','Igual que el alojamiento en las escapadas: reserva el capitán (quien organiza), y si el plan depende de una persona imprescindible, los botones esperan a que confirme. La app abre el restaurante; no reserva por su cuenta.',S=>{const P=ppl(S),wait=S.key>=0&&!S.keyok,kn=S.key>=0?P[S.key+1]:'',r=restOf(S),g=wait?`class="bp off" data-toast="Espera a que confirme ${kn}"`:'';return `${sb()}${tb()}${H('Reserva la mesa','Eres el capitán: reservas tú y luego se reparte la cuenta.')}
@@ -824,6 +835,7 @@ $('#vLive').onclick=()=>{setView('live');if(history.replaceState)history.replace
 $('#vBoard').onclick=()=>{setView('board');if(history.replaceState)history.replaceState(null,'','#board')};
 
 buildMenu();buildBoard();
+fetch('restaurants.json').then(r=>r.ok?r.json():null).then(d=>{if(d){RREAL=d;render(false)}}).catch(()=>{});
 fetch('airports.json').then(r=>r.json()).then(d=>{AIRP=d;buildBoard();render(false)}).catch(()=>{});
 addEventListener('resize',sizeDev);
 const h=location.hash.slice(1);
