@@ -27,6 +27,6 @@ jobs:
       - name: Enlazar proyecto
         run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
       - name: Ver migraciones pendientes
-        run: supabase db push --dry-run
+        run: supabase db push --remote --dry-run
       - name: Aplicar migraciones
-        run: supabase db push
+        run: supabase db push --remote
