@@ -161,7 +161,29 @@ async function guest(keepMsg){
           ${me ? `<div class="row" style="margin:8px 0 0"><button class="${mine ? '' : 'sec'}" style="margin:0" data-vote="${l.id}" data-on="${mine ? 0 : 1}">${mine ? '👍 Tu voto' : 'Votar'} · ${l.votes.length}</button>${(me && l.added_by === me.member_id) || owner ? `<button class="sec" style="width:auto;margin:0;padding:8px 12px" data-rmlod="${l.id}">Quitar</button>` : ''}</div>` : `<small><br>${l.votes.length} ${l.votes.length === 1 ? 'voto' : 'votos'}</small>`}</div>`; }).join('') || '<p>Aún no hay alojamientos propuestos.</p>'}
       ${me ? `<h2>Proponer un alojamiento</h2><input id="ltitle" placeholder="Nombre (ej. Apartamento centro)" maxlength="80"><input id="lurl" placeholder="Enlace (opcional)" inputmode="url"><input id="ltotal" type="number" min="1" inputmode="decimal" placeholder="Precio TOTAL de la estancia, para todo el grupo (€)"><button id="ladd">Añadir alojamiento</button>` : '<p><small>Elige tu nombre arriba para votar y proponer.</small></p>'}`;
   }
-  app.innerHTML = head + body + chosenHtml + ownerBox + (session ? '<p style="margin-top:18px"><a href="' + base + '">‹ Mis planes</a></p>' : '');
+  let moneyHtml = '';
+  if (ch){
+    const nm = id => { const m = plan.members.find(x => x.id === id); return m ? esc(m.name) : '—'; };
+    const cap = plan.captain_member_id, pend = plan.captain_pending_member_id, iCap = me && me.member_id === cap;
+    const marks = Object.fromEntries((plan.settlements || []).map(x => [x.from + '|' + x.to, x.paid]));
+    const exps = plan.expenses || [], { transfers } = settle(plan.members, exps, marks);
+    const total = exps.reduce((a, e) => a + e.amount_cents, 0);
+    moneyHtml = `<h2>👑 Capitán</h2><div class="card"><b>${nm(cap)}</b><br><small>Reserva el vuelo y el alojamiento y adelanta el dinero. Luego se reparte aquí.</small>
+      ${pend ? `<br><small>⏳ Pendiente de que ${nm(pend)} acepte el relevo.</small>` : ''}
+      ${me && pend === me.member_id ? `<div class="row" style="margin:10px 0 0"><button style="margin:0" id="cap-yes">Acepto ser capitán</button><button class="sec" style="margin:0" id="cap-no">Prefiero que no</button></div>` : ''}
+      ${iCap && !pend ? `<select id="cap-to" style="margin:10px 0 6px"><option value="">Pasar el cargo a…</option>${plan.members.filter(m => m.id !== cap).map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select><button class="sec" id="cap-ask" style="margin:0">Pedir relevo</button><small>El cargo solo cambia si esa persona acepta.</small>` : ''}
+      ${iCap && pend ? `<button class="sec" id="cap-cancel" style="margin:10px 0 0">Cancelar la petición</button>` : ''}</div>
+      <h2>💶 Gastos</h2><p><small>Anota lo que se paga durante el viaje. El dinero se mueve fuera de la app (Bizum, efectivo…): aquí solo se apunta y se calcula quién debe a quién.</small></p>
+      ${exps.map(e => `<div class="card"><b>${esc(e.title)}</b> · ${eur(e.amount_cents)}<br><small>Pagó ${nm(e.paid_by)} · entre ${e.split_among.length} (${eur(e.amount_cents / e.split_among.length)} c/u)</small>
+        ${(me && e.paid_by === me.member_id) || owner ? `<div><button class="sec" style="width:auto;margin:8px 0 0;padding:6px 12px" data-rmexp="${e.id}">Quitar</button></div>` : ''}</div>`).join('') || '<p>Todavía no hay gastos.</p>'}
+      ${exps.length ? `<p><small>Total gastado: <b>${eur(total)}</b></small></p>` : ''}
+      ${transfers.length ? `<h2>Quién debe a quién</h2>` + transfers.map(t => `<div class="card"><span>${nm(t.from)} → ${nm(t.to)}: <b>${eur(t.cents)}</b> ${t.paid ? '✅ pagado' : ''}</span>
+        ${me && (me.member_id === t.from || me.member_id === t.to) ? `<div><button class="sec" style="width:auto;margin:8px 0 0;padding:6px 12px" data-settle="${t.from}|${t.to}" data-paid="${t.paid ? 0 : 1}">${t.paid ? 'Desmarcar' : 'Marcar como pagado'}</button></div>` : ''}</div>`).join('') : (exps.length ? '<p>✅ Todo cuadrado.</p>' : '')}
+      ${me ? `<h2>Anotar un gasto</h2><input id="etitle" placeholder="Qué se pagó (ej. Vuelos, Cena)" maxlength="80"><input id="eamt" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Importe pagado por ti (€)">
+        <p style="margin-bottom:6px"><small>Se reparte entre:</small></p>${plan.members.map(m => `<label class="chk"><input type="checkbox" name="esplit" value="${m.id}" checked> ${esc(m.name)}</label>`).join('')}
+        <button id="eadd" style="margin-top:8px">Añadir gasto</button>` : ''}`;
+  }
+  app.innerHTML = head + body + chosenHtml + moneyHtml + ownerBox + (session ? '<p style="margin-top:18px"><a href="' + base + '">‹ Mis planes</a></p>' : '');
 
   app.querySelectorAll('[data-claim]').forEach(b => b.onclick = async () => {
     const { data, error } = await sb.rpc('claim_member', { p_token: token, p_member_id: b.dataset.claim });
@@ -209,6 +231,25 @@ async function guest(keepMsg){
     const ok = owner ? !(await sb.from('lodging').delete().eq('id', b.dataset.rmlod)).error : await lcall('remove_lodging', { p_lodging_id: b.dataset.rmlod });
     if (ok) guest(true);
   });
+  const on = (id, f) => { const el = document.getElementById(id); if (el) el.onclick = f; };
+  on('cap-ask', async () => { const to = document.getElementById('cap-to').value; if (!to) return say('Elige a quién pedírselo.'); if (await lcall('request_captain_handover', { p_to: to })) { say('Petición enviada. El cargo cambia cuando acepte.', true); guest(true); } });
+  on('cap-cancel', async () => { if (await lcall('request_captain_handover', { p_to: null })) guest(true); });
+  on('cap-yes', async () => { if (await lcall('respond_captain_handover', { p_accept: true })) { say('Ahora eres capitán 👑', true); guest(true); } });
+  on('cap-no', async () => { if (await lcall('respond_captain_handover', { p_accept: false })) guest(true); });
+  app.querySelectorAll('[data-settle]').forEach(b => b.onclick = async () => { const [f, t] = b.dataset.settle.split('|'); if (await lcall('mark_settlement', { p_from: f, p_to: t, p_paid: b.dataset.paid === '1' })) guest(true); });
+  app.querySelectorAll('[data-rmexp]').forEach(b => b.onclick = async () => {
+    if (!confirm('¿Quitar este gasto?')) return;
+    const ok = owner ? !(await sb.from('expenses').delete().eq('id', b.dataset.rmexp)).error : await lcall('remove_expense', { p_expense_id: b.dataset.rmexp });
+    if (ok) guest(true);
+  });
+  on('eadd', async () => {
+    const t = val('etitle'), amt = Number(document.getElementById('eamt').value), split = [...app.querySelectorAll('input[name=esplit]:checked')].map(i => i.value);
+    if (!t) return say('Ponle un nombre al gasto.');
+    if (!(amt > 0)) return say('Pon el importe.');
+    if (!split.length) return say('Elige entre quiénes se reparte.');
+    say('Guardando…', true);
+    if (await lcall('add_expense', { p_title: t, p_amount_eur: amt, p_split: split })) { say('Gasto anotado ✅', true); guest(true); }
+  });
   const la = document.getElementById('ladd');
   if (la) la.onclick = async () => {
     const t = val('ltitle'), u = val('lurl'), tot = Number(document.getElementById('ltotal').value);
@@ -245,6 +286,25 @@ async function guest(keepMsg){
   }
 }
 
+// Reparto: cada gasto se divide a partes iguales entre sus participantes (en céntimos, sin perder ninguno).
+function settle(members, expenses, marks){
+  const net = Object.fromEntries(members.map(m => [m.id, 0]));
+  for (const e of expenses){
+    const n = e.split_among.length, base = Math.floor(e.amount_cents / n); let rest = e.amount_cents - base * n;
+    net[e.paid_by] += e.amount_cents;
+    for (const id of [...e.split_among].sort()){ net[id] -= base + (rest-- > 0 ? 1 : 0); }
+  }
+  const deb = [], cre = [];
+  for (const [id, v] of Object.entries(net)){ if (v < 0) deb.push([id, -v]); else if (v > 0) cre.push([id, v]); }
+  deb.sort((a, b) => b[1] - a[1]); cre.sort((a, b) => b[1] - a[1]);
+  const out = []; let i = 0, j = 0;
+  while (i < deb.length && j < cre.length){
+    const x = Math.min(deb[i][1], cre[j][1]);
+    out.push({ from: deb[i][0], to: cre[j][0], cents: x, paid: !!marks[deb[i][0] + '|' + cre[j][0]] });
+    deb[i][1] -= x; cre[j][1] -= x; if (!deb[i][1]) i++; if (!cre[j][1]) j++;
+  }
+  return { net, transfers: out };
+}
 const MARKER = '818326'; // ID de afiliado de Travelpayouts (público)
 const flightUrl = l => l ? 'https://www.aviasales.com' + l + (l.includes('?') ? '&' : '?') + 'marker=' + MARKER : null;
 const METRO = { MIL:'Milán', LON:'Londres', PAR:'París', ROM:'Roma', NYC:'Nueva York', STO:'Estocolmo', BUH:'Bucarest', MOW:'Moscú', BER:'Berlín', BRU:'Bruselas', OSL:'Oslo', TCI:'Tenerife', VCE:'Venecia' };
