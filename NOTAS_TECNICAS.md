@@ -190,3 +190,10 @@ El servidor de vista previa de la app no pudo arrancar desde la carpeta `Desktop
 - Reglas: el cargo de capitán SOLO cambia cuando la persona propuesta acepta (rechazar o cancelar deja al capitán actual). El gasto lo anota quien paga (`paid_by` = quien lo anota) y se reparte a partes iguales entre las personas marcadas; el reparto de céntimos no pierde ninguno (el resto va a los primeros por id). Quién debe a quién = `settle()` en `plan.html` (emparejamiento greedy deudor mayor ↔ acreedor mayor; verificado: suma neta 0). Las devoluciones se marcan pagadas por quien paga o quien cobra; la marca va por pareja (de→a) y no se resetea si cambian los gastos. El dinero se mueve fuera de la app.
 - Solo aparece cuando el organizador ha elegido destino. Pendiente: persona imprescindible (bloquea reservar hasta su sí), restaurantes/cenas y «otro plan» en el flujo real.
 - Fix tras la prueba: la marca de «pagado» guarda el importe marcado (`settlements.amount_cents`, migración 20261207160000, `mark_settlement` con `p_cents`); si la deuda cambia, la marca deja de valer y se avisa «vuelve a marcarlo». Marcas antiguas sin importe cuentan como no pagadas.
+
+## Persona imprescindible (2026-12-07)
+
+- Migración 20261207170000: `plans.key_status` (`pending`/`confirmed`/`declined`, por defecto `pending`) y `respond_key()` (solo la persona marcada en `key_member_id`, vía `auth_member`). `get_plan_public` devuelve `key_status`.
+- El organizador la elige (o la quita) en su bloque «⭐ Persona imprescindible» con una actualización directa por RLS (`key_member_id` + `key_status='pending'`, así cambiar la persona siempre reinicia la confirmación). La persona ve «Sí, cuenten conmigo» / «No puedo».
+- Bloqueo: mientras la persona no haya confirmado, se ocultan los enlaces para reservar (vuelos de afiliado y búsquedas de Booking/Airbnb) y se explica por qué; el resto (votar, anotar gastos) sigue disponible. Es un bloqueo de interfaz, NO de seguridad: la reserva ocurre fuera de la app. Si declina, el aviso pide cambiar fecha o persona.
+- Con esto el flujo de escapadas del prototipo queda en el real salvo cenas/restaurantes y «otro plan».
