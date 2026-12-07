@@ -12,6 +12,6 @@ DirectoryIndex index.html
 </IfModule>
 
 # Nunca servir archivos internos si llegaran a subirse
-<FilesMatch "^(\.env.*|.*\.(py|md|log|db|sql|jsonc))$">
+<FilesMatch "^(\.env.*|\.ftp-deploy-sync-state\.json|.*\.(py|md|log|db|sql|jsonc))$">
   Require all denied
 </FilesMatch>
