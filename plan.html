@@ -153,7 +153,7 @@ async function guest(keepMsg){
   if (j) j.onclick = async () => {
     const n = val('newname'); if (!n) return say('Escribe tu nombre.');
     const { data, error } = await sb.rpc('join_plan', { p_token: token, p_name: n });
-    if (error) return err(error);
+    if (error) return say(/Ya hay alguien/.test(error.message) ? 'Ese nombre ya está en el plan. Si eres tú y lo elegiste desde otro móvil o navegador, pídele a quien organiza que lo libere.' : error.message);
     localStorage.setItem(keyOf(token), JSON.stringify({ member_id: data.member_id, secret: data.secret })); guest();
   };
   if (me){
@@ -210,6 +210,8 @@ async function guest(keepMsg){
   }
 }
 
+const MARKER = '818326'; // ID de afiliado de Travelpayouts (público)
+const flightUrl = l => l ? 'https://www.aviasales.com' + l + (l.includes('?') ? '&' : '?') + 'marker=' + MARKER : null;
 const METRO = { MIL:'Milán', LON:'Londres', PAR:'París', ROM:'Roma', NYC:'Nueva York', STO:'Estocolmo', BUH:'Bucarest', MOW:'Moscú', BER:'Berlín', BRU:'Bruselas', OSL:'Oslo', TCI:'Tenerife', VCE:'Venecia' };
 const placeName = c => METRO[c] || ((AIR || []).find(x => x[0] === c) || [])[2] || c;
 
@@ -229,12 +231,12 @@ async function flightIdeas(byO, bestDate, cap, plan){
     }));
     let dests = Object.keys(lists[0]).filter(d => lists.every(l => l[d]) && !origins.includes(d));
     const rows = dests.map(d => {
-      const per = origins.map((o, i) => ({ o, n: byO[o].length, price: lists[i][d].price }));
+      const per = origins.map((o, i) => ({ o, n: byO[o].length, price: lists[i][d].price, url: flightUrl(lists[i][d].link) }));
       return { d, per, total: per.reduce((a, x) => a + x.price * x.n, 0), max: Math.max(...per.map(x => x.price)) };
     }).sort((a, b) => a.total - b.total).slice(0, 5);
     box.innerHTML = '<h2>✈️ Destinos con vuelos baratos</h2>' + (rows.length
-      ? rows.map(r => `<div class="card"><b>${esc(placeName(r.d))}</b> · ${r.total} € entre todos<br><small>${r.per.map(x => `${esc(airName(x.o))}: ${x.price} € ida y vuelta`).join(' · ')}</small>${cap != null ? `<br><small>${r.max <= cap ? '✅ El vuelo cabe en el tope de ' + cap + ' €' : '⚠️ Supera el tope de ' + cap + ' € por persona'}</small>` : ''}</div>`).join('')
-        + '<p><small>Precios orientativos de ida y vuelta en ' + fmtMonth(month) + ', de búsquedas recientes. Se confirman al reservar.</small></p>'
+      ? rows.map(r => `<div class="card"><b>${esc(placeName(r.d))}</b> · ${r.total} € entre todos<br><small>${r.per.map(x => `${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener sponsored">` : ''}${esc(airName(x.o))}: ${x.price} € ida y vuelta${x.url ? ' ↗</a>' : ''}`).join(' · ')}</small>${cap != null ? `<br><small>${r.max <= cap ? '✅ El vuelo cabe en el tope de ' + cap + ' €' : '⚠️ Supera el tope de ' + cap + ' € por persona'}</small>` : ''}</div>`).join('')
+        + '<p><small>Precios orientativos de ida y vuelta en ' + fmtMonth(month) + ', de búsquedas recientes. Se confirman al reservar. Los enlaces llevan a Aviasales y pueden dar una comisión a ¿Quedamos? sin coste para ti.</small></p>'
       : '<p>No hay destinos con vuelo desde todos los aeropuertos en ese mes. Prueba otra fecha o más cerca.</p>');
   } catch (e) { box.innerHTML = '<h2>✈️ Destinos con vuelos baratos</h2><p>No hemos podido consultar los precios ahora (' + esc(e.message) + ').</p>'; }
 }
