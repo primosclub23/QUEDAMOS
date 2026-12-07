@@ -330,6 +330,7 @@ const LANES=[
  ['C','Entras por un enlace','La experiencia de cada amigo: sin cuenta, 2 minutos.'],
  ['D','Resultado y confirmación','De «ya hay plan» a «lo tengo todo para ir».'],
  ['E','Cuando algo sale mal','Cada fallo tiene su pantalla y siempre ofrece una salida.'],
+ ['G','Otro plan','Cumple, comida, fiesta…: sin vuelos ni restaurantes, solo cuadrar el día. Tras «¿Con quién?» sigue este carril.'],
  ['F','Plan de cena','Si eliges «Cena o quedada»: días, zona, precio y restaurantes. Tras «¿Con quién?» sigue este carril.']
 ];
 
@@ -384,7 +385,7 @@ ${S.friendErr?`<p class="er" role="alert">${S.friendErr}</p>`:''}
 <button class="srch" style="width:100%;margin-bottom:10px" data-act="contacts">＋ Elegir de mis contactos</button>
 ${n?`<div class="fchs">${S.friends.map((f,i)=>`<span class="fch">${av(COLORS[i%6],ini(f),30)}${f}<button class="x ${S.key===i?'st':''}" data-key="${i}" aria-label="Marcar a ${f} como imprescindible" aria-pressed="${S.key===i}">★</button><button class="x" data-rm="${i}" aria-label="Quitar a ${f}">×</button></span>`).join('')}</div>`:`<p class="hnt" style="margin:0 0 8px">O toca un nombre para añadirlo:</p><div class="chips">${['Lucía','Marta','Carla','Irene','Paula'].map(f=>`<button class="chip" data-sug="${f}">${f}</button>`).join('')}</div>`}
 <p class="hnt">${n?(S.key>=0?`<b>${S.friends[S.key]} es imprescindible</b>: sin su sí no se reserva nada.`:'¿Sin alguien no hay plan (una despedida, un cumple)? Toca ★ en su nombre.'):'Solo tú, por ahora.'} Reciben un enlace: no necesitan la app.</p>
-<div class="bot">${B('Siguiente',{act:'friends',go:S.type==='cena'?'f1':'b2',c:n?'':'off'})}</div>`},{tip:'Pulsa «Elegir de mis contactos» o añade nombres a mano. Con la lista vacía, Siguiente avisa.'});
+<div class="bot">${B('Siguiente',{act:'friends',go:S.type==='cena'?'f1':S.type==='otro'?'o1':'b2',c:n?'':'off'})}</div>`},{tip:'Pulsa «Elegir de mis contactos» o añade nombres a mano. Con la lista vacía, Siguiente avisa.'});
 
 add('b2','B','¿Cuándo?','No pide fechas exactas: pide meses y noches. La app prueba todos los findes de esos meses. Dice cuántos va a probar para que se entienda.',S=>{const n=S.months.length*2;return `${sb()}${tb({step:3,of:5})}${H('¿Cuándo os iría bien?','Elige los meses que os valen. Nosotros probamos los findes.')}
 <div class="lab">Meses</div><div class="chips">${MON.map((m,i)=>`<button class="chip" data-month="${i}" aria-pressed="${S.months.includes(i)}">${m}</button>`).join('')}</div>
@@ -622,9 +623,48 @@ add('f9','F','Mesa reservada','Cierra el plan con lo esencial en una tarjeta. No
 
 add('f10','F','La cuenta de la cena','Al día siguiente la app pregunta a quien reservó quién pagó la cuenta. Tres datos y se reparte entre quienes fueron (se quita a quien faltó). Luego lleva a «quién paga a quién», igual que en los viajes.',S=>xform(S,'La cuenta de la cena','¿Quién pagó y entre quién se reparte?','Guardar la cuenta','c7'),{tip:'Escribe un importe y quita a alguien del reparto.'});
 
-const INIT={email:'ana@email.com',emailErr:false,code:'',codeErr:false,name:'Ana',nameErr:false,color:C.coral,air:'MAD',near:true,type:'escapada',months:[1,2],nights:2,plan:'Escapada de las de siempre',resp:3,size:6,wk:['','','','','',''],showMiss:false,budget:150,nobud:false,exp:[],paid:{},xt:'',xa:'',xby:0,key:-1,keyok:false,cap:-1,xex:[],ddays:[],dslot:'cena',dcity:'Madrid',dcuis:[],dprice:2,dw:[],dbar:'',ddiet:[],drest:0,notifEmail:true,notifPush:false,mode:'signup',acctErr:'',friends:[],newName:'',friendErr:'',gname:'',gother:false};
+
+/* ---- G · otro plan ---- */
+const OTYPES=[['Cumpleaños','🎂'],['Comida','🍽'],['Fiesta','🎉'],['Otro','✦']],OSL={m:'Por la mañana',t:'Por la tarde',n:'Por la noche'};
+add('o1','G','¿Qué vais a hacer?','Cuatro opciones tocables que rellenan el nombre del plan (editable). Así nadie empieza con un campo en blanco, y el nombre ya cuenta lo que es cuando llegue a los demás.',S=>`${sb()}${tb({step:3,of:5})}${H('¿Qué vais a hacer?','Elige una y ponle el nombre que quieras.')}
+<div class="chips">${OTYPES.map(o=>`<button class="chip" data-otype="${o[0]}" aria-pressed="${S.otype2===o[0]}">${o[1]} ${o[0]}</button>`).join('')}</div>
+<label class="fld ${S.nameErr?'bad':''}"><span>Nombre del plan</span><input data-bind="oplan" type="text" placeholder="Cumple de Marta" value="${S.oplan}"></label>
+${S.nameErr?`<p class="er" role="alert">Ponle un nombre para seguir.</p>`:''}
+<div class="bot">${B('Siguiente',{act:'oname',go:'o2',c:S.oplan.trim()?'':'off'})}</div>`,{tip:'Toca «Cumpleaños» y mira cómo se rellena el nombre.'});
+
+add('o2','G','¿Qué día y a qué hora?','Hasta 4 días y una franja (mañana, tarde o noche), sin horas exactas: la hora se acuerda después, cuando ya hay fecha. Igual que en las cenas, para que sea familiar.',S=>`${sb()}${tb({step:4,of:5})}${H('¿Qué día os viene bien?','Elige hasta 4. Cada uno marcará los que puede.')}
+<div class="sgm" role="group" style="margin-bottom:12px">${['m','t','n'].map(k=>`<button data-oslot="${k}" aria-pressed="${S.oslot===k}">${{m:'Mañana',t:'Tarde',n:'Noche'}[k]}</button>`).join('')}</div>
+<div class="chips">${DAYS.map((d,i)=>`<button class="chip" data-dday="${i}" aria-pressed="${S.ddays.includes(i)}">${d}</button>`).join('')}</div>
+<p class="hnt">${S.ddays.length?`<b>${S.ddays.length} ${S.ddays.length===1?'día':'días'}</b> propuestos.`:'Elige al menos un día.'}</p>
+<div class="bot">${B('Revisar',{act:'ddays',go:'o3',c:S.ddays.length?'':'off'})}</div>`,{tip:'Quita todos los días y pulsa Revisar.'});
+
+add('o3','G','Revisa y crea (otro plan)','Mismo resumen que en los otros planes, con «Editar» en cada línea. Nada se manda hasta crear.',S=>`${sb()}${tb({step:5,of:5})}${H('Revisa y listo','Todavía no se envía nada a nadie.')}
+<div class="rev">
+<div class="r"><div><small>Plan</small><b>${S.oplan||'Sin nombre'}</b></div><button class="ed" data-go="o1">Editar</button></div>
+<div class="r"><div><small>Con quién</small><b>${S.friends.length?S.friends.join(', '):'Tus amigos'} · ${nP(S)} contándote${S.key>=0?` · imprescindible: ${S.friends[S.key]}`:''}</b></div><button class="ed" data-go="b1b">Editar</button></div>
+<div class="r"><div><small>Días · ${OSL[S.oslot].toLowerCase()}</small><b>${dayList(S).join(' · ')}</b></div><button class="ed" data-go="o2">Editar</button></div></div>
+<div class="bot">${B('Crear plan y conseguir enlace',{go:'b5',c:'lime'})}</div>`);
+
+add('o4','G','Marca los días (otro plan)','Lo que ve el invitado tras abrir el enlace y elegir su nombre. Solo tres botones por día; no hay nada más que rellenar, porque en un plan sin vuelos ni restaurantes lo único que hay que cuadrar es el día.',S=>{const L=dayList(S),m=L.filter((_,i)=>!S.dw[i]).length;return `${sb()}${tb({step:1,of:1})}${H('¿Qué días puedes?',(S.oplan||'Cumple de Marta')+' · '+OSL[S.oslot].toLowerCase())}
+<div class="leg"><span class="y">Puedo</span><span class="m">Quizá, si hace falta</span><span class="n">No</span></div>
+${L.map((d,i)=>`<div class="wkr ${S.showMiss&&!S.dw[i]?'miss':''}"><b>${d}<small>${OSL[S.oslot]}</small></b><div class="o">${[['y','Sí'],['m','Quizá'],['n','No']].map(o=>`<button class="${o[0]}" data-dw="${i}:${o[0]}" aria-pressed="${S.dw[i]===o[0]}">${o[1]}</button>`).join('')}</div></div>`).join('')}
+<div class="cnt ${m===0?'good':S.showMiss?'bad':''}"><span>${m===0?'¡Todos marcados!':S.showMiss?`Te faltan ${m} por marcar`:`${L.length-m} de ${L.length} marcados`}</span></div>
+<div class="bot">${B('Enviar mi respuesta',{act:'dwdone',go:'g7',c:m?'off':''})}</div>`},{tip:'Pulsa «Enviar mi respuesta» sin marcar todos.'});
+
+add('o5','G','Ya hay fecha','Se propone el mejor día con quién puede y quién no, y quien organiza solo tiene que fijarlo. Si alguien imprescindible no puede ese día, se dice claro antes de fijar.',S=>{const L=dayList(S),best=L[0];return `${sb()}<div class="hd" style="margin-top:14px"><h2>¡Ya hay fecha!</h2><p>Con las respuestas de los ${nP(S)}, este día es el que mejor encaja.</p></div>
+<div class="inv" style="margin-bottom:10px"><span class="mono" style="position:relative;z-index:1">${(S.oplan||'Cumple de Marta').toUpperCase()}</span><h3 style="position:relative;z-index:1">${best}</h3><div class="tags"><span>${nP(S)-1} de ${nP(S)} pueden</span><span>${OSL[S.oslot]}</span></div></div>
+<div class="lab" style="margin:4px 0">Otras opciones</div>
+${L.slice(1,3).map((d,i)=>`<div class="rev" style="margin-bottom:8px"><div class="r"><div><small>${i?'Falta Marta y Paula':'Falta Paula'}</small><b>${d}</b></div></div></div>`).join('')}
+<div class="bot">${B('Fijar esta fecha',{c:'lime',go:'o6'})}</div>`});
+
+add('o6','G','Plan cerrado (otro plan)','Cierra con lo esencial y avisa a todos. Lleva al calendario y, si hace falta repartir algo, a los gastos del plan (por ejemplo, un regalo común).',S=>{const cf=Array.from({length:14},(_,i)=>`<i style="left:${(i*37)%100}%;top:${(i*53)%30}px;width:${6+i%3*3}px;height:${10+i%4*3}px;background:${COLORS[i%6]};transform:rotate(${i*41}deg)"></i>`).join('');return `<div class="conf">${cf}</div>${sb()}<div class="ctr" style="margin-top:26px"><h2>¡Fecha fijada!</h2><p>${S.oplan||'Cumple de Marta'} · ${dayList(S)[0]} · ${nP(S)} personas</p></div><div style="height:14px"></div>
+<div class="ck done"><span class="bx"></span><div><b>Fecha confirmada</b><small>${OSL[S.oslot]} · avisamos a todos</small></div></div>
+<div class="ck"><span class="bx"></span><div><b>¿Hay algo que repartir?</b><small>Un regalo, la comida, el local…</small></div><button class="mini" data-go="c7">Gastos</button></div>
+<div class="bot">${B('Añadir al calendario',{c:'lime',act:'toast:Añadido a tu calendario'})}${L('Compartir con el grupo','o6','data-toast="Enlace copiado"')}</div>`});
+
+const INIT={email:'ana@email.com',emailErr:false,code:'',codeErr:false,name:'Ana',nameErr:false,color:C.coral,air:'MAD',near:true,type:'escapada',months:[1,2],nights:2,plan:'Escapada de las de siempre',resp:3,size:6,wk:['','','','','',''],showMiss:false,budget:150,nobud:false,exp:[],paid:{},xt:'',xa:'',xby:0,key:-1,keyok:false,cap:-1,otype2:'',oplan:'',oslot:'n',xex:[],ddays:[],dslot:'cena',dcity:'Madrid',dcuis:[],dprice:2,dw:[],dbar:'',ddiet:[],drest:0,notifEmail:true,notifPush:false,mode:'signup',acctErr:'',friends:[],newName:'',friendErr:'',gname:'',gother:false};
 const fresh=()=>({...INIT,months:[...INIT.months],wk:[...INIT.wk],friends:[...INIT.friends],exp:[],paid:{},ddays:[],dcuis:[],dw:[],ddiet:[],xex:[]});
-const DEMO={...INIT,code:'482917',wk:['y','n','y','m','n','y'],friends:['Lucía','Marta','Carla','Irene','Paula'],gname:'Marta',exp:[{t:'Casa',amt:252,by:0},{t:'Cena',amt:138,by:2}],paid:{},xt:'Casa',xa:'252',key:2,keyok:true,cap:1,ddays:[1,3,4],dw:['y','m','y'],dbar:'Malasaña',ddiet:['Sin restricciones'],dcuis:['Española','Italiana']};
+const DEMO={...INIT,code:'482917',wk:['y','n','y','m','n','y'],friends:['Lucía','Marta','Carla','Irene','Paula'],gname:'Marta',exp:[{t:'Casa',amt:252,by:0},{t:'Cena',amt:138,by:2}],paid:{},xt:'Casa',xa:'252',key:2,keyok:true,cap:1,ddays:[1,3,4],dw:['y','m','y'],oplan:'Cumple de Marta',otype2:'Cumpleaños',dbar:'Malasaña',ddiet:['Sin restricciones'],dcuis:['Española','Italiana']};
 let S=fresh();
 let cur='a1',hist=[];
 const byId=id=>SCR.find(x=>x.id===id);
@@ -652,7 +692,7 @@ const KNOWN=['marta@email.com'];
 function addFriend(n){n=(n||'').trim();if(!n){S.friendErr='Escribe un nombre.';return false}if(S.friends.some(f=>f.toLowerCase()===n.toLowerCase())){S.friendErr='Ya has añadido a '+S.friends.find(f=>f.toLowerCase()===n.toLowerCase())+'.';return false}if(S.friends.length>=19){S.friendErr='Máximo 20 personas.';return false}S.friends.push(n[0].toUpperCase()+n.slice(1));S.friendErr='';S.newName='';return true}
 
 dev.addEventListener('click',e=>{
-  const t=e.target.closest('[data-go],[data-back],[data-act],[data-color],[data-air],[data-type],[data-month],[data-nights],[data-resp],[data-size],[data-wk],[data-bud],[data-bmode],[data-pay],[data-xby],[data-xex],[data-dday],[data-dslot],[data-dcity],[data-dcuis],[data-dprice],[data-dw],[data-dbar],[data-ddiet],[data-drest],[data-key],[data-cpick],[data-tg],[data-toast],[data-rm],[data-sug],[data-gpick],[data-gother]');
+  const t=e.target.closest('[data-go],[data-back],[data-act],[data-color],[data-air],[data-type],[data-month],[data-nights],[data-resp],[data-size],[data-wk],[data-bud],[data-bmode],[data-pay],[data-xby],[data-otype],[data-oslot],[data-xex],[data-dday],[data-dslot],[data-dcity],[data-dcuis],[data-dprice],[data-dw],[data-dbar],[data-ddiet],[data-drest],[data-key],[data-cpick],[data-tg],[data-toast],[data-rm],[data-sug],[data-gpick],[data-gother]');
   if(!t)return;const d=t.dataset;
   if('back' in d)return back();
   if(d.color){S.color=d.color;return rerender()}
@@ -665,6 +705,8 @@ dev.addEventListener('click',e=>{
   if(d.wk){const [i,v]=d.wk.split(':');S.wk[+i]=v;return rerender()}
   const tgl=(a,v)=>a.includes(v)?a.filter(x=>x!==v):[...a,v];
   if(d.dday!==undefined){const i=+d.dday;if(!S.ddays.includes(i)&&S.ddays.length>=4)return toast('Máximo 4 días');S.ddays=tgl(S.ddays,i).sort((a,b)=>a-b);return rerender()}
+  if(d.otype){S.otype2=d.otype;S.oplan=d.otype==='Cumpleaños'?'Cumple de ':d.otype==='Comida'?'Comida con los de siempre':d.otype==='Fiesta'?'Fiesta':'';return rerender()}
+  if(d.oslot){S.oslot=d.oslot;return rerender()}
   if(d.dslot){S.dslot=d.dslot;return rerender()}
   if(d.dcity){S.dcity=d.dcity;return rerender()}
   if(d.dcuis){S.dcuis=d.dcuis==='Cualquiera'?(S.dcuis.includes('Cualquiera')?[]:['Cualquiera']):tgl(S.dcuis.filter(x=>x!=='Cualquiera'),d.dcuis);return rerender()}
@@ -704,6 +746,7 @@ dev.addEventListener('click',e=>{
     if(a==='contacts'){['Lucía','Marta','Carla','Irene','Paula'].forEach(addFriend);S.friendErr='';rerender();return toast('5 contactos añadidos')}
     if(a==='friends'){if(!S.friends.length){S.friendErr='Añade al menos a una persona para seguir.';return rerender()}S.friendErr='';return go(d.go)}
     if(a==='gnext'){if(!S.gname.trim()){S.nameErr=true;return rerender()}S.nameErr=false;return go(d.go)}
+    if(a==='oname'){if(!S.oplan.trim()){S.nameErr=true;return rerender()}S.nameErr=false;return go(d.go)}
     if(a==='ddays'){if(!S.ddays.length)return toast('Elige al menos un día');return go(d.go)}
     if(a==='dwdone'){const L=dayList(S);if(L.some((_,i)=>!S.dw[i])){S.showMiss=true;return rerender()}S.showMiss=false;return go(d.go)}
     if(a==='dbarnext'){if(!S.dbar)return toast('Elige tu zona');return go(d.go)}
@@ -725,6 +768,7 @@ dev.addEventListener('input',e=>{
   if(k==='budget'){S.budget=+t.value;t.style.setProperty('--p',(S.budget-60)/340*100+'%');$('.bn',sc).textContent=S.budget+' €';$('#ins',sc).textContent=`Con ${S.budget} € suelen salir ${nHint(S)} de 12 destinos.`;$$('[data-bud]',sc).forEach(b=>b.setAttribute('aria-pressed',+b.dataset.bud===S.budget));return}
   if(k==='code'){S.code=t.value.replace(/\D/g,'').slice(0,6);S.codeErr=false;rerender();const n=$('[data-bind=code]',sc);n&&n.focus();return}
   if(k==='name'){S.name=t.value;S.nameErr=false;rerender();const n=$('[data-bind=name]',sc);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}return}
+  if(k==='oplan'){S.oplan=t.value;S.nameErr=false;rerender();const n=$('[data-bind=oplan]',sc);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}return}
   if(k==='xt'||k==='xa'){S[k]=t.value;rerender();const n=$('[data-bind='+k+']',sc);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}return}
   if(k==='gname'){S.gname=t.value;S.nameErr=false;rerender();const n=$('[data-bind=gname]',sc);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}return}
   S[k]=t.value;if(k==='email'&&S.emailErr&&EMAIL.test(t.value)){S.emailErr=false}

@@ -10,8 +10,9 @@ Web (después app) para que un grupo cierre **cuándo, dónde y a qué precio** 
 
 - 2026-12-06: **prototipo de diseño** (landing con demos interactivas), solo front, sin backend ni datos reales. Todo lo que se ve (findes, precios, restaurantes, nombres) es de ejemplo.
 
-- 2026-12-06: **recorrido de la app** (`app/index.html`): 54 pantallas clicables, del registro al plan cerrado, más los fallos.
+- 2026-12-06: **recorrido de la app** (`app/index.html`): 60 pantallas clicables, del registro al plan cerrado, más los fallos.
 - 2026-12-07: la persona **acepta provisionalmente las 43 pantallas** del recorrido («de momento me parecen bien»). Pendiente: pantalla para «Prefiero que no» al pasar el cargo; flujos de Cena y Otro plan.
+- 2026-12-07: **aceptados** los flujos de cena y de otro plan (60 pantallas en total).
 
 ## Dónde está
 
@@ -22,7 +23,7 @@ Web (después app) para que un grupo cierre **cuándo, dónde y a qué precio** 
 
 ## Recorrido de la app
 
-Seis carriles: **A** registro (8: crear cuenta e iniciar sesión separados), **B** crear plan (7), **C** invitado por enlace (7), **D** resultado, confirmación, capitán y gastos (11), **E** cuando algo sale mal (10), **F** plan de cena (10: días, dónde y precio, revisar; invitado marca días, zona y restricciones; resultado con 3 restaurantes, reserva de mesa por el capitán mesa reservada y la cuenta de la cena al día siguiente). Cada pantalla tiene su nota «Por qué así».
+Siete carriles: **A** registro (8: crear cuenta e iniciar sesión separados), **B** crear plan (7), **C** invitado por enlace (7), **D** resultado, confirmación, capitán y gastos (11), **E** cuando algo sale mal (10), **F** plan de cena (10: días, dónde y precio, revisar; invitado marca días, zona y restricciones; resultado con 3 restaurantes, reserva de mesa por el capitán mesa reservada y la cuenta de la cena al día siguiente), **G** otro plan (6: qué vais a hacer, qué día y franja, revisar; invitado marca días; ya hay fecha; fecha fijada). Cada pantalla tiene su nota «Por qué así».
 
 Reglas de diseño para que no induzca al error:
 1. Una decisión por pantalla.
