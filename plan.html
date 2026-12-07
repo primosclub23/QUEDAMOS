@@ -165,7 +165,7 @@ async function guest(keepMsg){
   if (ch){
     const nm = id => { const m = plan.members.find(x => x.id === id); return m ? esc(m.name) : '—'; };
     const cap = plan.captain_member_id, pend = plan.captain_pending_member_id, iCap = me && me.member_id === cap;
-    const marks = Object.fromEntries((plan.settlements || []).map(x => [x.from + '|' + x.to, x.paid]));
+    const marks = Object.fromEntries((plan.settlements || []).map(x => [x.from + '|' + x.to, { paid: x.paid, cents: x.amount_cents }]));
     const exps = plan.expenses || [], { transfers } = settle(plan.members, exps, marks);
     const total = exps.reduce((a, e) => a + e.amount_cents, 0);
     moneyHtml = `<h2>👑 Capitán</h2><div class="card"><b>${nm(cap)}</b><br><small>Reserva el vuelo y el alojamiento y adelanta el dinero. Luego se reparte aquí.</small>
@@ -177,8 +177,8 @@ async function guest(keepMsg){
       ${exps.map(e => `<div class="card"><b>${esc(e.title)}</b> · ${eur(e.amount_cents)}<br><small>Pagó ${nm(e.paid_by)} · entre ${e.split_among.length} (${eur(e.amount_cents / e.split_among.length)} c/u)</small>
         ${(me && e.paid_by === me.member_id) || owner ? `<div><button class="sec" style="width:auto;margin:8px 0 0;padding:6px 12px" data-rmexp="${e.id}">Quitar</button></div>` : ''}</div>`).join('') || '<p>Todavía no hay gastos.</p>'}
       ${exps.length ? `<p><small>Total gastado: <b>${eur(total)}</b></small></p>` : ''}
-      ${transfers.length ? `<h2>Quién debe a quién</h2>` + transfers.map(t => `<div class="card"><span>${nm(t.from)} → ${nm(t.to)}: <b>${eur(t.cents)}</b> ${t.paid ? '✅ pagado' : ''}</span>
-        ${me && (me.member_id === t.from || me.member_id === t.to) ? `<div><button class="sec" style="width:auto;margin:8px 0 0;padding:6px 12px" data-settle="${t.from}|${t.to}" data-paid="${t.paid ? 0 : 1}">${t.paid ? 'Desmarcar' : 'Marcar como pagado'}</button></div>` : ''}</div>`).join('') : (exps.length ? '<p>✅ Todo cuadrado.</p>' : '')}
+      ${transfers.length ? `<h2>Quién debe a quién</h2>` + transfers.map(t => `<div class="card"><span>${nm(t.from)} → ${nm(t.to)}: <b>${eur(t.cents)}</b> ${t.paid ? '✅ pagado' : ''}${t.stale ? `<br><small>⚠️ Se había marcado pagado ${eur(t.was)}, pero el importe ha cambiado: vuelve a marcarlo.</small>` : ''}</span>
+        ${me && (me.member_id === t.from || me.member_id === t.to) ? `<div><button class="sec" style="width:auto;margin:8px 0 0;padding:6px 12px" data-settle="${t.from}|${t.to}" data-cents="${t.cents}" data-paid="${t.paid ? 0 : 1}">${t.paid ? 'Desmarcar' : 'Marcar como pagado'}</button></div>` : ''}</div>`).join('') : (exps.length ? '<p>✅ Todo cuadrado.</p>' : '')}
       ${me ? `<h2>Anotar un gasto</h2><input id="etitle" placeholder="Qué se pagó (ej. Vuelos, Cena)" maxlength="80"><input id="eamt" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Importe pagado por ti (€)">
         <p style="margin-bottom:6px"><small>Se reparte entre:</small></p>${plan.members.map(m => `<label class="chk"><input type="checkbox" name="esplit" value="${m.id}" checked> ${esc(m.name)}</label>`).join('')}
         <button id="eadd" style="margin-top:8px">Añadir gasto</button>` : ''}`;
@@ -236,7 +236,7 @@ async function guest(keepMsg){
   on('cap-cancel', async () => { if (await lcall('request_captain_handover', { p_to: null })) guest(true); });
   on('cap-yes', async () => { if (await lcall('respond_captain_handover', { p_accept: true })) { say('Ahora eres capitán 👑', true); guest(true); } });
   on('cap-no', async () => { if (await lcall('respond_captain_handover', { p_accept: false })) guest(true); });
-  app.querySelectorAll('[data-settle]').forEach(b => b.onclick = async () => { const [f, t] = b.dataset.settle.split('|'); if (await lcall('mark_settlement', { p_from: f, p_to: t, p_paid: b.dataset.paid === '1' })) guest(true); });
+  app.querySelectorAll('[data-settle]').forEach(b => b.onclick = async () => { const [f, t] = b.dataset.settle.split('|'); if (await lcall('mark_settlement', { p_from: f, p_to: t, p_paid: b.dataset.paid === '1', p_cents: Number(b.dataset.cents) })) guest(true); });
   app.querySelectorAll('[data-rmexp]').forEach(b => b.onclick = async () => {
     if (!confirm('¿Quitar este gasto?')) return;
     const ok = owner ? !(await sb.from('expenses').delete().eq('id', b.dataset.rmexp)).error : await lcall('remove_expense', { p_expense_id: b.dataset.rmexp });
@@ -300,7 +300,8 @@ function settle(members, expenses, marks){
   const out = []; let i = 0, j = 0;
   while (i < deb.length && j < cre.length){
     const x = Math.min(deb[i][1], cre[j][1]);
-    out.push({ from: deb[i][0], to: cre[j][0], cents: x, paid: !!marks[deb[i][0] + '|' + cre[j][0]] });
+    const mk = marks[deb[i][0] + '|' + cre[j][0]];
+    out.push({ from: deb[i][0], to: cre[j][0], cents: x, paid: !!(mk && mk.paid && mk.cents === x), stale: !!(mk && mk.paid && mk.cents != null && mk.cents !== x), was: mk ? mk.cents : null });
     deb[i][1] -= x; cre[j][1] -= x; if (!deb[i][1]) i++; if (!cre[j][1]) j++;
   }
   return { net, transfers: out };
