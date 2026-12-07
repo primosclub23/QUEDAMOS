@@ -70,6 +70,14 @@ function weekends(n = 8){
 }
 
 /* ───────── Organizador ───────── */
+function nextDays(n = 14){
+  const out = [], d = new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate() + 1);
+  for (let i = 0; i < n; i++){ out.push(d.toISOString().slice(0,10)); d.setDate(d.getDate() + 1); }
+  return out;
+}
+const ZONES = ['Madrid/Centro','Madrid/Chamberí','Madrid/Malasaña','Madrid/Salamanca','Madrid/Lavapiés','Barcelona','Valencia','Sevilla'];
+const CUISINES = ['Española','Italiana','Japonesa','Mexicana','Asiática','Americana','Mediterránea','Vegetariana','Pizza'];
+const DIETS = ['Vegetariano','Vegano','Sin gluten','Sin lactosa','Alergia a frutos secos','Halal'];
 async function organizer(){
   const { data:{ session } } = await sb.auth.getSession();
   if (!session){ app.innerHTML = '<h1>¿Quedamos?</h1><p>Entra para crear un plan.</p><a href="acceso.html"><button>Entrar con código</button></a>'; return; }
@@ -80,22 +88,27 @@ async function organizer(){
     <input id="name" placeholder="Nombre del plan (ej. Escapada de verano)" maxlength="80">
     <input id="me" placeholder="Tu nombre" maxlength="40">
     <textarea id="friends" placeholder="Amigos, uno por línea o separados por comas"></textarea>
+    <div id="g-cena" hidden><h2>¿Dónde cenáis?</h2>
+      <select id="zone">${ZONES.map(z => `<option>${z}</option>`).join('')}</select>
+      <select id="cuisine"><option value="">Cualquier cocina</option>${CUISINES.map(c => `<option>${c}</option>`).join('')}</select></div>
     <h2>¿Qué días proponéis?</h2>
-    ${weekends().map(d => `<label class="chk"><input type="checkbox" value="${d}" checked> sábado ${fmt(d)}</label>`).join('')}
+    <div id="g-sat">${weekends().map(d => `<label class="chk"><input type="checkbox" value="${d}" checked> sábado ${fmt(d)}</label>`).join('')}</div>
+    <div id="g-days" hidden>${nextDays().map(d => `<label class="chk"><input type="checkbox" value="${d}"${[5,6].includes(new Date(d + 'T12:00:00').getDay()) ? ' checked' : ''}> ${fmt(d)}</label>`).join('')}</div>
     <button id="go" style="margin-top:10px">Crear y conseguir enlace</button>
     <button class="sec" id="out">Cerrar sesión</button>
     ${mine ? '<h2>Tus planes</h2>' + mine : ''}`;
   document.getElementById('out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+  document.getElementById('kind').onchange = e => { const c = e.target.value === 'cena'; document.getElementById('g-cena').hidden = !c; document.getElementById('g-days').hidden = !c; document.getElementById('g-sat').hidden = c; };
   document.getElementById('go').onclick = async () => {
     const name = val('name'), me = val('me');
     const friends = val('friends').split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
-    const dates = [...app.querySelectorAll('.chk input:checked')].map(i => i.value);
+    const dates = [...app.querySelectorAll('#g-sat:not([hidden]) .chk input:checked, #g-days:not([hidden]) .chk input:checked')].map(i => i.value);
     if (!name) return say('Ponle un nombre al plan.');
     if (!me) return say('Escribe tu nombre.');
     if (!dates.length) return say('Marca al menos un día.');
     if (new Set(friends.concat(me).map(s => s.toLowerCase())).size !== friends.length + 1) return say('Hay nombres repetidos.');
     say('Creando…', true);
-    const { data, error } = await sb.rpc('create_plan', { p_kind: val('kind'), p_name: name, p_settings: { dates }, p_organizer_name: me, p_friends: friends });
+    const { data, error } = await sb.rpc('create_plan', { p_kind: val('kind'), p_name: name, p_settings: val('kind') === 'cena' ? { dates, zone: val('zone'), cuisine: val('cuisine') } : { dates }, p_organizer_name: me, p_friends: friends });
     if (error) return err(error);
     location.href = '?t=' + data.link_token;
   };
@@ -140,6 +153,7 @@ async function guest(keepMsg){
   } else {
     const mem = plan.members.find(m => m.id === me.member_id);
     body = `<h2>Hola, ${esc(mem ? mem.name : '')}</h2>${isTrip ? `<h2>¿Desde dónde sales?</h2><input id="air" placeholder="Ciudad o aeropuerto (ej. Madrid, BCN)" autocomplete="off"><div id="airres" class="air" hidden></div><p id="airsel" style="margin-top:-4px"></p>` : ''}<h2>¿Cuándo puedes?</h2><div id="days"></div>
+      ${plan.kind === 'cena' ? `<h2>¿Alguna restricción?</h2><p><small>Para elegir un sitio que sirva a todos.</small></p>${DIETS.map(d => `<label class="chk"><input type="checkbox" name="diet" value="${d}"> ${d}</label>`).join('')}` : ''}
       <input id="budget" type="number" min="0" inputmode="numeric" placeholder="Tope por persona en € (opcional)">
       <button id="save">${prev ? 'Actualizar mis respuestas' : 'Guardar mis respuestas'}</button>`;
   }
@@ -154,7 +168,13 @@ async function guest(keepMsg){
   const addDay = d => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + 1); return x.toISOString().slice(0, 10); };
   const eur = c => (Math.round(c) / 100).toLocaleString('es-ES', { maximumFractionDigits: 2 }) + ' €';
   let chosenHtml = '';
-  if (ch){
+  if (ch && !isTrip){
+    const pl = ch.place;
+    chosenHtml = `<h2>📍 ${plan.kind === 'cena' ? 'Restaurante elegido' : 'Plan elegido'}: ${esc(ch.name)}</h2><p>${fmt(ch.date)} · ${N} personas</p>
+      ${pl ? (keyBlock ? `<div class="card"><small>${lockMsg}</small></div>` : `<div class="card"><b>${esc(pl.name)}</b><br><small>${esc((pl.cats || []).join(' · '))}${pl.address ? '<br>' + esc(pl.address) : ''}</small>
+        <div class="row" style="margin:10px 0 0">${pl.tel ? `<a href="tel:${esc(pl.tel)}" style="flex:1"><button class="sec" style="margin:0">📞 Llamar</button></a>` : ''}${pl.website ? `<a href="${esc(pl.website)}" target="_blank" rel="noopener nofollow" style="flex:1"><button class="sec" style="margin:0">Web ↗</button></a>` : ''}<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pl.name + ' ' + (pl.address || ''))}" target="_blank" rel="noopener" style="flex:1"><button class="sec" style="margin:0">Mapa ↗</button></a></div></div>
+        <p><small>El precio no lo conocemos: se confirma al reservar. Reserva el capitán.</small></p>`) : ''}`;
+  } else if (ch){
     const q = encodeURIComponent(ch.name), d1 = ch.date, d2 = addDay(ch.date);
     const myF = ch.flight && prev && prev.origin ? ch.flight.find(x => x.o === prev.origin) : null, myFlight = myF ? myF.price : null;
     const lod = (plan.lodging || []).slice().sort((a, b) => b.votes.length - a.votes.length || a.total_cents - b.total_cents);
@@ -177,12 +197,12 @@ async function guest(keepMsg){
     const marks = Object.fromEntries((plan.settlements || []).map(x => [x.from + '|' + x.to, { paid: x.paid, cents: x.amount_cents }]));
     const exps = plan.expenses || [], { transfers } = settle(plan.members, exps, marks);
     const total = exps.reduce((a, e) => a + e.amount_cents, 0);
-    moneyHtml = `<h2>👑 Capitán</h2><div class="card"><b>${nm(cap)}</b><br><small>Reserva el vuelo y el alojamiento y adelanta el dinero. Luego se reparte aquí.</small>
+    moneyHtml = `<h2>👑 Capitán</h2><div class="card"><b>${nm(cap)}</b><br><small>${isTrip ? 'Reserva el vuelo y el alojamiento' : 'Reserva la mesa'} y adelanta el dinero. Luego se reparte aquí.</small>
       ${pend ? `<br><small>⏳ Pendiente de que ${nm(pend)} acepte el relevo.</small>` : ''}
       ${me && pend === me.member_id ? `<div class="row" style="margin:10px 0 0"><button style="margin:0" id="cap-yes">Acepto ser capitán</button><button class="sec" style="margin:0" id="cap-no">Prefiero que no</button></div>` : ''}
       ${iCap && !pend ? `<select id="cap-to" style="margin:10px 0 6px"><option value="">Pasar el cargo a…</option>${plan.members.filter(m => m.id !== cap).map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select><button class="sec" id="cap-ask" style="margin:0">Pedir relevo</button><small>El cargo solo cambia si esa persona acepta.</small>` : ''}
       ${iCap && pend ? `<button class="sec" id="cap-cancel" style="margin:10px 0 0">Cancelar la petición</button>` : ''}</div>
-      <h2>💶 Gastos</h2><p><small>Anota lo que se paga durante el viaje. El dinero se mueve fuera de la app (Bizum, efectivo…): aquí solo se apunta y se calcula quién debe a quién.</small></p>
+      <h2>💶 Gastos</h2><p><small>${isTrip ? 'Anota lo que se paga durante el viaje.' : 'Anota la cuenta cuando acabéis.'} El dinero se mueve fuera de la app (Bizum, efectivo…): aquí solo se apunta y se calcula quién debe a quién.</small></p>
       ${exps.map(e => `<div class="card"><b>${esc(e.title)}</b> · ${eur(e.amount_cents)}<br><small>Pagó ${nm(e.paid_by)} · entre ${e.split_among.length} (${eur(e.amount_cents / e.split_among.length)} c/u)</small>
         ${(me && e.paid_by === me.member_id) || owner ? `<div><button class="sec" style="width:auto;margin:8px 0 0;padding:6px 12px" data-rmexp="${e.id}">Quitar</button></div>` : ''}</div>`).join('') || '<p>Todavía no hay gastos.</p>'}
       ${exps.length ? `<p><small>Total gastado: <b>${eur(total)}</b></small></p>` : ''}
@@ -210,6 +230,7 @@ async function guest(keepMsg){
     document.getElementById('days').innerHTML = dates.map(d => `<div class="row"><span>${fmt(d)}</span><div class="seg">
       ${[['si','Puedo'],['qz','Quizá'],['no','No']].map(([c,l]) => `<label><input type="radio" name="d${d}" value="${c}"><span class="${c}">${l}</span></label>`).join('')}</div></div>`).join('');
     if (prev){ Object.entries(prev.days || {}).forEach(([d,v]) => { const r = app.querySelector(`input[name="d${d}"][value="${v}"]`); if (r) r.checked = true; }); if (prev.budget != null) document.getElementById('budget').value = prev.budget; }
+    ((prev && prev.diet) || []).forEach(d => { const c = app.querySelector(`input[name=diet][value="${d}"]`); if (c) c.checked = true; });
     let origin = (prev && prev.origin) || null;
     if (isTrip){
       const sel = () => { document.getElementById('airsel').innerHTML = origin ? '✈️ Sales desde <b>' + esc(airName(origin)) + '</b>' : ''; };
@@ -228,7 +249,7 @@ async function guest(keepMsg){
       if (missing) return say(`Te faltan ${missing} día${missing > 1 ? 's' : ''} por marcar.`);
       const b = document.getElementById('budget').value;
       say('Guardando…', true);
-      const { error } = await sb.rpc('submit_response', { p_token: token, p_member_id: me.member_id, p_secret: me.secret, p_answers: { days, budget: b === '' ? null : Number(b), ...(isTrip ? { origin } : {}) } });
+      const { error } = await sb.rpc('submit_response', { p_token: token, p_member_id: me.member_id, p_secret: me.secret, p_answers: { days, budget: b === '' ? null : Number(b), ...(isTrip ? { origin } : {}), ...(plan.kind === 'cena' ? { diet: [...app.querySelectorAll('input[name=diet]:checked')].map(i => i.value) } : {}) } });
       if (error){ if (/comprobar/i.test(error.message)) localStorage.removeItem(keyOf(token)); return err(error); }
       say('Guardado ✅ Puedes volver a cambiarlo.', true); guest(true);
     };
@@ -300,6 +321,8 @@ async function guest(keepMsg){
       ? originsHtml + `<h2>Resultado hasta ahora</h2>` + rows.map(r => `<div class="card"${r === best && best.si.length ? ' style="outline:2px solid var(--lime)"' : ''}><b>${fmt(r.d)}</b> · ${r.si.length} pueden${r.qz.length ? ` + ${r.qz.length} quizá` : ''}${r === best && best.si.length ? ' · ⭐ mejor opción' : ''}<br><small>${r.si.length ? 'Puede: ' + esc(r.si.join(', ')) : 'Nadie puede seguro'}${r.qz.length ? '<br>Quizá: ' + esc(r.qz.join(', ')) : ''}</small></div>`).join('')
         + `<p>Tope del grupo: ${caps.length ? Math.min(...caps) + ' € por persona (el más bajo)' : 'sin límite'}</p>`
       : '<p>Aún no ha respondido nadie.</p>';
+    const diets = {}; rs.forEach(m => ((m.responses.answers.diet) || []).forEach(d => { diets[d] = (diets[d] || 0) + 1; }));
+    if (plan.kind === 'cena' && best && best.si.length) dinnerIdeas(plan, best.d, caps.length ? Math.min(...caps) : null, owner.id, keyBlock ? lockMsg : '', diets);
     if (isTrip && Object.keys(byO).length && best && best.si.length) flightIdeas(byO, best.d, caps.length ? Math.min(...caps) : null, plan, owner.id, keyBlock ? lockMsg : '');
   }
 }
@@ -326,6 +349,34 @@ function settle(members, expenses, marks){
 }
 const MARKER = '818326'; // ID de afiliado de Travelpayouts (público)
 const flightUrl = l => l ? 'https://www.aviasales.com' + l + (l.includes('?') ? '&' : '?') + 'marker=' + MARKER : null;
+async function dinnerIdeas(plan, bestDate, cap, planId, lock, diets){
+  const box = document.createElement('div');
+  box.innerHTML = '<h2>🍽️ Restaurantes</h2><p>Buscando…</p>';
+  document.getElementById('results').appendChild(box);
+  const st = plan.settings || {};
+  try {
+    if (!st.zone) throw new Error('el plan no tiene zona');
+    const r = await fetch(sb.supabaseUrl + '/functions/v1/restaurants', { method:'POST',
+      headers:{ 'Content-Type':'application/json', apikey: sb.supabaseKey },
+      body: JSON.stringify({ token, zone: st.zone, cuisine: st.cuisine || '' }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || 'sin respuesta');
+    const places = (j.places || []).slice(0, 8);
+    const dietTxt = Object.entries(diets).map(([d, n]) => `${n} ${d.toLowerCase()}`).join(', ');
+    box.innerHTML = '<h2>🍽️ Restaurantes</h2>' + (dietTxt ? `<p>Restricciones del grupo: <b>${esc(dietTxt)}</b>. Mira la carta antes de elegir.</p>` : '')
+      + (places.length ? places.map((p, i) => `<div class="card"><b>${esc(p.name)}</b>${st.chosen && st.chosen.place && st.chosen.place.name === p.name ? ' ✅ elegido' : ''}<br><small>${esc((p.cats || []).join(' · '))}${p.address ? ' · ' + esc(p.address) : ''}${p.distance != null ? ' · a ' + p.distance + ' m del centro de la zona' : ''}</small>
+          ${lock ? '' : `<div class="row" style="margin:8px 0 0">${p.website ? `<a href="${esc(p.website)}" target="_blank" rel="noopener nofollow" style="flex:1"><button class="sec" style="margin:0">Web ↗</button></a>` : ''}</div>`}
+          <button class="sec" style="margin:8px 0 0" data-rest="${i}">Elegir este restaurante</button></div>`).join('')
+        + `<p><small>Sin precio: el plan no lo conoce. ${cap != null ? `El tope más bajo del grupo es ${cap} € por persona: elegid algo que encaje y confirmad la carta al reservar.` : 'Confirmad la carta al reservar.'}</small></p>`
+        : '<p>No hay restaurantes con esos filtros. Prueba otra cocina o zona.</p>');
+    box.querySelectorAll('[data-rest]').forEach(b => b.onclick = async () => {
+      const p = places[Number(b.dataset.rest)];
+      const chosen = { name: p.name, date: bestDate, cap, place: { name: p.name, cats: p.cats, address: p.address, website: p.website, tel: p.tel } };
+      const { error } = await sb.from('plans').update({ settings: { ...plan.settings, chosen } }).eq('id', planId);
+      if (error) return err(error);
+      say('Restaurante elegido ✅ Tus amigos ya lo ven.', true); guest(true);
+    });
+  } catch (e) { box.innerHTML = '<h2>🍽️ Restaurantes</h2><p>No hemos podido buscar restaurantes ahora (' + esc(e.message) + ').</p>'; }
+}
 const METRO = { MIL:'Milán', LON:'Londres', PAR:'París', ROM:'Roma', NYC:'Nueva York', STO:'Estocolmo', BUH:'Bucarest', MOW:'Moscú', BER:'Berlín', BRU:'Bruselas', OSL:'Oslo', TCI:'Tenerife', VCE:'Venecia' };
 const placeName = c => METRO[c] || ((AIR || []).find(x => x[0] === c) || [])[2] || c;
 
