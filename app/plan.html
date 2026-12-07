@@ -89,15 +89,19 @@ const val = id => document.getElementById(id).value.trim();
 const keyOf = t => 'quedamos:' + t;
 const saved = () => { try { return JSON.parse(localStorage.getItem(keyOf(token))); } catch { return null; } };
 
-async function guest(){
+async function guest(keepMsg){
+  if (!keepMsg) say('');
   const { data: plan, error } = await sb.rpc('get_plan_public', { p_token: token });
   if (error) return err(error);
   if (!plan){ app.innerHTML = '<h1>Enlace no válido</h1><p>Pídele a quien organiza que te lo vuelva a mandar.</p>'; return; }
   const dates = (plan.settings && plan.settings.dates) || [];
-  const me = saved();
+  let me = saved();
   const { data:{ session } } = await sb.auth.getSession();
   let owner = null;
   if (session){ const r = await sb.from('plans').select('id').eq('link_token', token).maybeSingle(); if (r.data) owner = r.data; }
+  if (owner){ const om = plan.members.find(m => m.is_organizer); if (om) me = { member_id: om.id, secret: '' }; }
+  let prev = null;
+  if (me){ const r = await sb.rpc('get_my_response', { p_token: token, p_member_id: me.member_id, p_secret: me.secret }); prev = r.data; }
   const answered = plan.members.filter(m => m.answered).length;
   const head = `<h1>${esc(plan.name)}</h1><p>${KINDS[plan.kind]} · ${answered} de ${plan.members.length} han respondido</p>
     <div class="bar"><i style="width:${Math.round(100 * answered / plan.members.length)}%"></i></div>`;
@@ -112,7 +116,7 @@ async function guest(){
     const mem = plan.members.find(m => m.id === me.member_id);
     body = `<h2>Hola, ${esc(mem ? mem.name : '')}</h2><p>Marca cuándo puedes.</p><div id="days"></div>
       <input id="budget" type="number" min="0" inputmode="numeric" placeholder="Tope por persona en € (opcional)">
-      <button id="save">Guardar mis respuestas</button>`;
+      <button id="save">${prev ? 'Actualizar mis respuestas' : 'Guardar mis respuestas'}</button>`;
   }
   const ownerBox = owner ? `<h2>Enlace para tus amigos</h2><div class="card"><small id="lnk">${esc(base + '?t=' + token)}</small></div>
       <button class="sec" id="copy">Copiar enlace</button><div id="results"></div>` : '';
@@ -133,6 +137,7 @@ async function guest(){
   if (me){
     document.getElementById('days').innerHTML = dates.map(d => `<div class="row"><span>${fmt(d)}</span><div class="seg">
       ${[['si','Puedo'],['qz','Quizá'],['no','No']].map(([c,l]) => `<label><input type="radio" name="d${d}" value="${c}"><span class="${c}">${l}</span></label>`).join('')}</div></div>`).join('');
+    if (prev){ Object.entries(prev.days || {}).forEach(([d,v]) => { const r = app.querySelector(`input[name="d${d}"][value="${v}"]`); if (r) r.checked = true; }); if (prev.budget != null) document.getElementById('budget').value = prev.budget; }
     document.getElementById('save').onclick = async () => {
       const days = {}; let missing = 0;
       dates.forEach(d => { const r = app.querySelector(`input[name="d${d}"]:checked`); if (r) days[d] = r.value; else missing++; });
@@ -141,7 +146,7 @@ async function guest(){
       say('Guardando…');
       const { error } = await sb.rpc('submit_response', { p_token: token, p_member_id: me.member_id, p_secret: me.secret, p_answers: { days, budget: b === '' ? null : Number(b) } });
       if (error){ if (/comprobar/i.test(error.message)) localStorage.removeItem(keyOf(token)); return err(error); }
-      say('Guardado ✅ Puedes volver a cambiarlo.', true); setTimeout(guest, 900);
+      say('Guardado ✅ Puedes volver a cambiarlo.', true); guest(true);
     };
   }
   if (owner){
@@ -152,10 +157,11 @@ async function guest(){
       const si = rs.filter(m => m.responses.answers.days[d] === 'si').map(m => m.name);
       const qz = rs.filter(m => m.responses.answers.days[d] === 'qz').map(m => m.name);
       return { d, si, qz };
-    }).sort((a, b) => b.si.length - a.si.length || b.qz.length - a.qz.length);
+    });
+    const best = rows.reduce((m, r) => (r.si.length > m.si.length || (r.si.length === m.si.length && r.qz.length > m.qz.length)) ? r : m, rows[0]);
     const caps = rs.map(m => m.responses.answers.budget).filter(x => x != null);
     document.getElementById('results').innerHTML = rs.length
-      ? `<h2>Resultado hasta ahora</h2>` + rows.map(r => `<div class="card"><b>${fmt(r.d)}</b> · ${r.si.length} pueden${r.qz.length ? ` + ${r.qz.length} quizá` : ''}<br><small>${esc(r.si.join(', ') || '—')}</small></div>`).join('')
+      ? `<h2>Resultado hasta ahora</h2>` + rows.map(r => `<div class="card"${r === best && best.si.length ? ' style="outline:2px solid var(--lime)"' : ''}><b>${fmt(r.d)}</b> · ${r.si.length} pueden${r.qz.length ? ` + ${r.qz.length} quizá` : ''}${r === best && best.si.length ? ' · ⭐ mejor opción' : ''}<br><small>${r.si.length ? 'Puede: ' + esc(r.si.join(', ')) : 'Nadie puede seguro'}${r.qz.length ? '<br>Quizá: ' + esc(r.qz.join(', ')) : ''}</small></div>`).join('')
         + `<p>Tope del grupo: ${caps.length ? Math.min(...caps) + ' € por persona (el más bajo)' : 'sin límite'}</p>`
       : '<p>Aún no ha respondido nadie.</p>';
   }
