@@ -137,7 +137,7 @@ El servidor de vista previa de la app no pudo arrancar desde la carpeta `Desktop
 
 ## Login del organizador (2026-12-07)
 
-- `app/acceso.html`: página real de acceso con código por email (`signInWithOtp` → `verifyOtp`, supabase-js por CDN). Usa la clave PÚBLICA (publishable) y la URL del proyecto; es seguro publicarlas, la protección son las políticas RLS. Nunca poner aquí `service_role` ni `sb_secret_`.
+- `acceso.html`: página real de acceso con código por email (`signInWithOtp` → `verifyOtp`, supabase-js por CDN). Usa la clave PÚBLICA (publishable) y la URL del proyecto; es seguro publicarlas, la protección son las políticas RLS. Nunca poner aquí `service_role` ni `sb_secret_`.
 - Para que llegue el CÓDIGO (no un enlace) hay que editar la plantilla "Magic link" en Supabase (Auth > Email Templates) e incluir `{{ .Token }}`.
 - El remitente integrado de Supabase envía 2 correos/hora y solo a miembros del equipo: para uso real, SMTP propio (Resend/Brevo) en Auth > SMTP Settings.
 - Auth > URL Configuration: Site URL y redirect = https://primosclub23.github.io/QUEDAMOS/app/ (más http://127.0.0.1:4174 para pruebas).
@@ -146,10 +146,18 @@ El servidor de vista previa de la app no pudo arrancar desde la carpeta `Desktop
 
 ## Primer corte real conectado (2026-12-07)
 
-- `app/plan.html` (una página, dos modos): sin `?t=` = organizador (necesita sesión): crea plan (tipo, nombre, su nombre, amigos, sábados propuestos) con `create_plan`, ve «Tus planes». Con `?t=TOKEN` = invitado/vista del plan: `get_plan_public` → elige su nombre (`claim_member`) o se une (`join_plan`) → marca Puedo/Quizá/No por día y tope opcional (`submit_response`). El organizador además ve el enlace y el resultado (consulta directa por RLS) con tope del grupo = el más bajo.
+- `plan.html` (una página, dos modos): sin `?t=` = organizador (necesita sesión): crea plan (tipo, nombre, su nombre, amigos, sábados propuestos) con `create_plan`, ve «Tus planes». Con `?t=TOKEN` = invitado/vista del plan: `get_plan_public` → elige su nombre (`claim_member`) o se une (`join_plan`) → marca Puedo/Quizá/No por día y tope opcional (`submit_response`). El organizador además ve el enlace y el resultado (consulta directa por RLS) con tope del grupo = el más bajo.
 - El secreto del invitado se guarda en `localStorage` (`quedamos:<token>`); si `submit_response` dice que no puede comprobar quién es, se borra y vuelve a elegir nombre.
 - `answers` = `{days:{AAAA-MM-DD:'si'|'qz'|'no'}, budget:number|null}`. Solo fechas y presupuesto: aeropuerto, vuelos, restaurantes, capitán y gastos siguen solo en el prototipo.
 - Verificado: carga sin errores; enlace falso → «Enlace no válido» (RPC real); sin sesión → pide entrar. NO verificado: crear plan, claim y responder con datos reales (requiere sesión por código de email).
 - Lección permisos: este proyecto Supabase NO concede permisos automáticos a tablas nuevas (error 42501 «permission denied for table»). Cada migración con tablas debe incluir su GRANT a `authenticated` (el RLS por sí solo no basta). Corregido en 20261207120000_grants_authenticated.sql tras la primera prueba real.
 - Tras la 1ª prueba real: el organizador responde en su plan (RLS por user_id, sin secreto); `get_my_response` rellena el formulario con lo ya guardado; resultados por fecha con «mejor opción» y nombres de quizá. Migración 20261207130000.
 - Recuperar identidad de invitado (sin cuenta): si pierde el navegador, el organizador pulsa «Liberar» en la lista Personas (limpia claim_hash/claimed_at por RLS, sin migración); la persona vuelve a elegir su nombre y get_my_response recupera sus respuestas. Diseño deliberado: nadie puede quedarse el nombre de otro sin que el organizador lo autorice.
+
+## Despliegue en Hostinger (primosclub23.com/quedamos/) — preparado, sin subir
+
+- Estructura del sitio (igual en GitHub Pages y Hostinger): `index.html` (redirige a `diseno/`), `acceso.html`, `plan.html` en la raíz; `diseno/` (landing) y `app/` (recorrido del prototipo, 61 pantallas). `acceso.html` y `plan.html` se movieron de `app/` a la raíz para quedar en `/quedamos/` sin `/app/` en medio. Las URLs antiguas `/QUEDAMOS/app/acceso.html` y `/QUEDAMOS/app/plan.html` de GitHub Pages ya no existen.
+- Rutas: todo es relativo (`plan.html`, `../diseno/`, `fetch('airports.json')`) y los enlaces del plan se calculan con `location.origin + location.pathname`; no hay URLs fijas ni service worker/manifest.
+- `.github/workflows/deploy-hostinger.yml`: en cada push a `main` (salvo cambios solo en `supabase/`, `tools/`, notas) arma `_site/` con lista blanca (index, acceso, plan, `.htaccess`, `diseno/`, `app/` sin `restaurants.json`) y la sube por FTPS con SamKirkland/FTP-Deploy-Action. Secretos de GitHub: `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`. `security: loose` (certificado FTPS de Hostinger no coincide con el host). `server-dir: ./` asume cuenta FTP limitada a `public_html/quedamos`.
+- `.htaccess` (solo en `/quedamos/`): HTTPS forzado, `Options -Indexes`, `DirectoryIndex index.html`, bloquea `.env`, `.py`, `.md`, etc.
+- Supabase (hay que ponerlo a mano): Site URL `https://primosclub23.com/quedamos/` y Redirect URLs `https://primosclub23.com/quedamos/` y `https://primosclub23.com/quedamos/acceso.html`.

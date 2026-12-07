@@ -1,0 +1,17 @@
+# ¿Quedamos? · Hostinger (public_html/quedamos/)
+# Solo afecta a esta carpeta; no toca el .htaccess raíz ni WordPress.
+Options -Indexes
+DirectoryIndex index.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Forzar HTTPS
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# Nunca servir archivos internos si llegaran a subirse
+<FilesMatch "^(\.env.*|.*\.(py|md|log|db|sql|jsonc))$">
+  Require all denied
+</FilesMatch>

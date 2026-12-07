@@ -1,0 +1,54 @@
+name: Desplegar en Hostinger (primosclub23.com/quedamos)
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "supabase/**"
+      - "tools/**"
+      - "NOTAS_TECNICAS.md"
+      - ".github/workflows/supabase.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-hostinger
+  cancel-in-progress: true
+
+jobs:
+  desplegar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Solo lo público va al servidor: se arma una carpeta temporal con una lista blanca.
+      - name: Preparar archivos públicos
+        run: |
+          mkdir _site
+          cp index.html acceso.html plan.html .htaccess _site/
+          cp -r diseno app _site/
+          rm -f _site/app/restaurants.json
+          echo "Se subirá:"; (cd _site && find . -type f | sort)
+
+      - name: Subir por FTPS a Hostinger
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          # Hostinger presenta un certificado que no coincide con el nombre del servidor FTP; se acepta solo para este host.
+          security: loose
+          local-dir: ./_site/
+          # La cuenta FTP de hPanel está limitada a public_html/quedamos, así que su raíz ya es esa carpeta.
+          # Si la cuenta NO estuviera limitada a esa carpeta, cambiar a: /public_html/quedamos/
+          server-dir: ./
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            **/.env*
+            **/supabase/**
+            **/*.py
+            **/*.md
+            **/*.log
+            **/*.db
