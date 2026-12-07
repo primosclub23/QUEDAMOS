@@ -228,3 +228,8 @@ El servidor de vista previa de la app no pudo arrancar desde la carpeta `Desktop
 
 - `diseno/index.html`: los botones «Crear plan / Crear mi plan / Siguiente quedada» y el CTA final llevan a `../plan.html` (sin sesión pide entrar con código; con sesión abre «Nuevo plan»). El formulario falso «Avísame» (no guardaba nada) se eliminó, con su JS. «La app» pasa a llamarse «Recorrido» (el prototipo de 61 pantallas, `app/`). Pie con enlace a Privacidad.
 - Verificado cargando la landing: sin errores de consola y todos los enlaces apuntan donde deben.
+
+## Tarragona (2026-12-07)
+
+- Zonas de cena nuevas: `Tarragona/Rambla Nova`, `Tarragona/Part Alta`, `Tarragona/Serrallo` (función `restaurants` y selector de `plan.html`). Coordenadas aproximadas, a comprobar con las direcciones que devuelve Foursquare.
+- Aeropuertos: Tarragona no tiene; el buscador la asocia a Reus (REU) y Barcelona (BCN) mediante `ALIAS` (también Salou, Cambrils, Vila-seca). El buscador ya no repite aeropuertos.

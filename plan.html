@@ -48,9 +48,14 @@ const fmt = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-ES', { wee
 let AIR = null;
 const loadAir = async () => { if (!AIR){ try { AIR = await (await fetch('app/airports.json')).json(); } catch { AIR = []; } } return AIR; };
 const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+// Ciudades sin aeropuerto propio: se sugieren los más cercanos (REU = Reus).
+const ALIAS = { tarragona:['REU','BCN'], salou:['REU','BCN'], cambrils:['REU','BCN'], 'vila-seca':['REU','BCN'] };
 function airSearch(q){
   q = norm(q.trim()); if (q.length < 2) return [];
   const out = [];
+  for (const [k, codes] of Object.entries(ALIAS)){
+    if (q.length >= 4 && k.startsWith(q)) codes.forEach((c, i) => { const a = AIR.find(x => x[0] === c); if (a) out.push([-20 + i, a]); });
+  }
   for (const a of AIR){
     const [iata, name, city, cc, , , cityEn, big, pop] = a;
     const c = norm(city), n = norm(name), ce = norm(cityEn);
@@ -58,7 +63,7 @@ function airSearch(q){
     if (t < 0) continue;
     out.push([t * 10 - (big ? 4 : 0) - (cc === 'ES' ? 2 : 0) - Math.min(pop || 0, 100) / 50, a]);
   }
-  return out.sort((x, y) => x[0] - y[0]).slice(0, 4).map(x => x[1]);
+  return out.sort((x, y) => x[0] - y[0]).map(x => x[1]).filter((a, i, l) => l.findIndex(b => b[0] === a[0]) === i).slice(0, 4);
 }
 const airName = i => { const a = (AIR || []).find(x => x[0] === i); return a ? `${a[2]} (${a[0]})` : i; };
 const KINDS = { escapada:'Escapada', cena:'Cena', otro:'Otro plan' };
@@ -77,7 +82,7 @@ function nextDays(n = 14){
   for (let i = 0; i < n; i++){ out.push(d.toISOString().slice(0,10)); d.setDate(d.getDate() + 1); }
   return out;
 }
-const ZONES = ['Madrid/Centro','Madrid/Chamberí','Madrid/Malasaña','Madrid/Salamanca','Madrid/Lavapiés','Barcelona','Valencia','Sevilla'];
+const ZONES = ['Madrid/Centro','Madrid/Chamberí','Madrid/Malasaña','Madrid/Salamanca','Madrid/Lavapiés','Tarragona/Rambla Nova','Tarragona/Part Alta','Tarragona/Serrallo','Barcelona','Valencia','Sevilla'];
 const CUISINES = ['Española','Italiana','Japonesa','Mexicana','Asiática','Americana','Mediterránea','Vegetariana','Pizza'];
 const DIETS = ['Vegetariano','Vegano','Sin gluten','Sin lactosa','Alergia a frutos secos','Halal'];
 async function organizer(){
