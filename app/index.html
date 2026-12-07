@@ -252,6 +252,7 @@ a{color:inherit;text-decoration:none}
 .sug b{display:block;font-size:.98rem;letter-spacing:-.015em}.sug small{opacity:.65;font-size:.78rem;line-height:1.25;display:block;margin-top:2px}
 .air.tight{gap:6px}.air.tight button{min-height:50px}.air button.done{opacity:.5}
 .xf{display:flex;flex-direction:column;flex:1;min-height:0}.xf .chip{min-height:36px;padding:0 12px;font-size:.84rem}.xf .chips{gap:6px}.xf .fld{margin-bottom:6px}.xf .fld input{height:46px}.xf .lab{margin:8px 0 5px}.xf .hd{margin-bottom:4px}
+.airq{width:100%;height:50px;border-radius:16px;border:2px solid rgba(14,11,20,.14);background:#fff;padding:0 16px;font-size:1rem;font-weight:600;outline:0;margin-bottom:10px;transition:border-color .2s,box-shadow .2s}.airq:focus{border-color:var(--ink);box-shadow:0 0 0 4px rgba(215,255,61,.6)}
 .addrow{display:flex;gap:8px;margin-bottom:8px}.addrow input{flex:1;min-width:0;height:56px;border-radius:16px;border:2px solid rgba(14,11,20,.14);background:#fff;padding:0 16px;font-size:1.02rem;font-weight:600;outline:0;transition:border-color .2s,box-shadow .2s}.addrow input:focus{border-color:var(--ink);box-shadow:0 0 0 4px rgba(215,255,61,.6)}
 .addb{min-width:86px;border-radius:16px;background:var(--ink);color:var(--lime);font-weight:800;font-size:.95rem}.addb:active{transform:scale(.96)}
 .fchs{display:flex;flex-wrap:wrap;gap:7px;margin:2px 0 8px;max-height:150px;overflow:auto}.fch{display:inline-flex;align-items:center;gap:8px;padding:5px 5px 5px 5px;border-radius:99px;background:#fff;border:2px solid rgba(14,11,20,.12);font-weight:700;font-size:.9rem}.fch .av{border:0}.fch .x.st{background:var(--lime);color:var(--ink)}.fch .x{width:30px;height:30px;border-radius:50%;background:rgba(14,11,20,.08);font-size:1.15rem;line-height:1;display:grid;place-items:center}
@@ -316,7 +317,17 @@ const H=(t,s)=>`<div class="hd"><h2>${t}</h2>${s?`<p>${s}</p>`:''}</div>`;
 const B=(t,o={})=>`<button class="bp ${o.c||''}" ${o.go?`data-go="${o.go}"`:''} ${o.act?`data-act="${o.act}"`:''} ${o.x||''}>${t}</button>`;
 const L=(t,go,x='')=>`<button class="lk" data-go="${go}" ${x}>${t}</button>`;
 const sw=(S)=>`<div class="cols" role="group" aria-label="Color">${COLORS.map(c=>`<button class="sw" style="--c:${c}" data-color="${c}" aria-pressed="${S.color===c}" aria-label="Color"></button>`).join('')}</div>`;
-const airList=S=>`<div class="air" role="radiogroup">${AIR.slice(0,4).map(a=>`<button data-air="${a[0]}" aria-pressed="${S.air===a[0]}"><span class="code">${a[0]}</span><span>${a[1]}<small>${a[2]}</small></span><span class="rd"></span></button>`).join('')}<div class="srch">＋ Buscar otro aeropuerto</div></div>`;
+let AIRP=[];
+const nrm=t=>(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const shortN=n=>(n||'').replace(/ (International |Intl\.? )?Airport$/i,'');
+const airInfo=c=>{const a=AIRP.find(x=>x[0]===c);if(a)return{c,city:a[2]||shortN(a[1]),name:shortN(a[1]),cc:a[3]};const b=AIR.find(x=>x[0]===c);return b?{c,city:b[1],name:b[2],cc:'ES'}:{c,city:c,name:'',cc:''}};
+function airSearch(q){q=nrm(q.trim());if(!q||!AIRP.length)return[];const out=[];for(const a of AIRP){const code=a[0].toLowerCase(),city=nrm(a[2]),en=nrm(a[6]),name=nrm(a[1]);let r=-1;if(code===q)r=0;else if(city.startsWith(q)||en.startsWith(q))r=1;else if(code.startsWith(q))r=2;else if(city.includes(q)||en.includes(q))r=3;else if(name.includes(q))r=4;if(r>=0)out.push([r+(a[3]==='ES'?-.5:0),a])}return out.sort((x,y)=>x[0]-y[0]||x[1][1].length-y[1][1].length).slice(0,4).map(x=>x[1])}
+function nearestAir(lat,lon){let b=null,bd=1e9;for(const a of AIRP){const dx=(a[5]-lon)*Math.cos(lat*Math.PI/180),dy=a[4]-lat,d=dx*dx+dy*dy;if(d<bd){bd=d;b=a}}return b}
+const airBtn=(c,S)=>{const a=airInfo(c);return `<button data-air="${c}" aria-pressed="${S.air===c}"><span class="code">${c}</span><span>${a.city}<small>${a.name}${a.cc&&a.cc!=='ES'?' · '+a.cc:''}</small></span><span class="rd"></span></button>`};
+const airList=S=>{const q=(S.asq||'').trim(),res=q?airSearch(q):[];const base=AIR.slice(0,4).map(a=>a[0]);let list=q?res.map(a=>a[0]):base;if(!q&&S.air&&!list.includes(S.air))list=[S.air,...list.slice(0,3)];
+return `<input class="airq" data-bind="asq" type="text" autocomplete="off" placeholder="Busca ciudad o código (Lisboa, LIS…)" value="${S.asq||''}" aria-label="Buscar aeropuerto">
+<div class="air tight" role="radiogroup">${list.map(c=>airBtn(c,S)).join('')||`<p class="hnt" style="padding:6px 4px">No encontramos «${q}». Prueba con la ciudad o el código de tres letras.</p>`}
+<button class="srch" data-act="locate">📍 Usar mi ubicación</button></div>`};
 const wkCount=S=>{const a=S.wk.filter(Boolean).length;return {a,miss:6-a,y:S.wk.filter(v=>v==='y').length,m:S.wk.filter(v=>v==='m').length,n:S.wk.filter(v=>v==='n').length}};
 const monTxt=S=>S.months.length?S.months.slice().sort((a,b)=>a-b).map(i=>MON[i]).join(' · '):'—';
 const nHint=S=>Math.max(1,Math.min(12,Math.round((S.budget-60)/15)));
@@ -360,7 +371,7 @@ ${S.nameErr?`<p class="er" role="alert">Escribe tu nombre para seguir.</p>`:''}
 <div class="bot">${B('Siguiente',{act:'name',go:'a5',c:S.name.trim()?'':'off'})}</div>`,{tip:'Borra el nombre y pulsa Siguiente.'});
 
 add('a5','A','Tu aeropuerto','Lo detectamos por ti y solo tienes que confirmarlo. Se guarda para todos tus planes, y en cada plan se puede cambiar.',S=>`${sb()}${tb()}${H('¿Desde qué aeropuerto sueles volar?','Lo usaremos para buscar tus vuelos. Podrás cambiarlo en cada plan.')}
-<div class="det">Parece que estás en Madrid</div>${airList(S)}
+<div class="det">${S.asq?'Resultados':'Parece que estás en Madrid'}</div>${airList(S)}
 <div class="bot">${B('Guardar y seguir',{go:'a6'})}</div>`);
 
 add('a6','A','Inicio (sin planes)','Una pantalla vacía nunca se queda vacía: explica qué hacer y deja un botón enorme. Para quien llegó sin enlace, hay una salida a «probar como invitado».',S=>`${sb()}<div class="hd" style="margin-top:22px;display:flex;align-items:center;justify-content:space-between"><h2>Hola, ${S.name.trim()||'tú'}</h2>${av(S.color,ini(S.name),44)}</div>
@@ -679,9 +690,9 @@ add('o6','G','Plan cerrado (otro plan)','Cierra con lo esencial y avisa a todos.
 <div class="ck"><span class="bx"></span><div><b>¿Hay algo que repartir?</b><small>Un regalo, la comida, el local…</small></div><button class="mini" data-go="c7">Gastos</button></div>
 <div class="bot">${B('Añadir al calendario',{c:'lime',act:'toast:Añadido a tu calendario'})}${L('Compartir con el grupo','o6','data-toast="Enlace copiado"')}</div>`});
 
-const INIT={email:'ana@email.com',emailErr:false,code:'',codeErr:false,name:'Ana',nameErr:false,color:C.coral,air:'MAD',near:true,type:'escapada',months:[1,2],nights:2,plan:'Escapada de las de siempre',resp:3,size:6,wk:['','','','','',''],showMiss:false,budget:150,nobud:false,exp:[],paid:{},xt:'',xa:'',xby:0,key:-1,keyok:false,cap:-1,rcust:'',rpp:'',hcust:'',htot:'',otype2:'',oplan:'',oslot:'n',xex:[],ddays:[],dslot:'cena',dcity:'Madrid',dcuis:[],dprice:2,dw:[],dbar:'',ddiet:[],drest:0,notifEmail:true,notifPush:false,mode:'signup',acctErr:'',friends:[],newName:'',friendErr:'',gname:'',gother:false};
+const INIT={email:'ana@email.com',emailErr:false,code:'',codeErr:false,name:'Ana',nameErr:false,color:C.coral,air:'MAD',near:true,type:'escapada',months:[1,2],nights:2,plan:'Escapada de las de siempre',resp:3,size:6,wk:['','','','','',''],showMiss:false,budget:150,nobud:false,exp:[],paid:{},xt:'',xa:'',xby:0,key:-1,keyok:false,cap:-1,asq:'',rcust:'',rpp:'',hcust:'',htot:'',otype2:'',oplan:'',oslot:'n',xex:[],ddays:[],dslot:'cena',dcity:'Madrid',dcuis:[],dprice:2,dw:[],dbar:'',ddiet:[],drest:0,notifEmail:true,notifPush:false,mode:'signup',acctErr:'',friends:[],newName:'',friendErr:'',gname:'',gother:false};
 const fresh=()=>({...INIT,months:[...INIT.months],wk:[...INIT.wk],friends:[...INIT.friends],exp:[],paid:{},ddays:[],dcuis:[],dw:[],ddiet:[],xex:[]});
-const DEMO={...INIT,code:'482917',wk:['y','n','y','m','n','y'],friends:['Lucía','Marta','Carla','Irene','Paula'],gname:'Marta',exp:[{t:'Casa',amt:252,by:0},{t:'Cena',amt:138,by:2}],paid:{},xt:'Casa',xa:'252',key:2,keyok:true,cap:1,ddays:[1,3,4],dw:['y','m','y'],oplan:'Cumple de Marta',otype2:'Cumpleaños',dbar:'Malasaña',ddiet:['Sin restricciones'],dcuis:['Española','Italiana']};
+const DEMO={...INIT,code:'482917',wk:['y','n','y','m','n','y'],friends:['Lucía','Marta','Carla','Irene','Paula'],gname:'Marta',asq:'lis',exp:[{t:'Casa',amt:252,by:0},{t:'Cena',amt:138,by:2}],paid:{},xt:'Casa',xa:'252',key:2,keyok:true,cap:1,ddays:[1,3,4],dw:['y','m','y'],oplan:'Cumple de Marta',otype2:'Cumpleaños',dbar:'Malasaña',ddiet:['Sin restricciones'],dcuis:['Española','Italiana']};
 let S=fresh();
 let cur='a1',hist=[];
 const byId=id=>SCR.find(x=>x.id===id);
@@ -763,6 +774,7 @@ dev.addEventListener('click',e=>{
     if(a==='contacts'){['Lucía','Marta','Carla','Irene','Paula'].forEach(addFriend);S.friendErr='';rerender();return toast('5 contactos añadidos')}
     if(a==='friends'){if(!S.friends.length){S.friendErr='Añade al menos a una persona para seguir.';return rerender()}S.friendErr='';return go(d.go)}
     if(a==='gnext'){if(!S.gname.trim()){S.nameErr=true;return rerender()}S.nameErr=false;return go(d.go)}
+    if(a==='locate'){if(!navigator.geolocation)return toast('Tu navegador no da la ubicación');navigator.geolocation.getCurrentPosition(pos=>{const a=nearestAir(pos.coords.latitude,pos.coords.longitude);if(a){S.air=a[0];S.asq='';rerender();toast('Tu aeropuerto más cercano: '+(a[2]||shortN(a[1])))}},()=>toast('No pudimos ver tu ubicación. Búscalo a mano.'),{timeout:8000});return}
     if(a==='rcust'){if(!S.rcust.trim()){S.nameErr=true;return rerender()}S.nameErr=false;S.drest=-1;return go(d.go)}
     if(a==='hcust'){if(!S.hcust.trim()){S.nameErr=true;return rerender()}S.nameErr=false;return go(d.go)}
     if(a==='hclear'){S.hcust='';S.htot='';S.nameErr=false;return go(d.go)}
@@ -788,7 +800,7 @@ dev.addEventListener('input',e=>{
   if(k==='budget'){S.budget=+t.value;t.style.setProperty('--p',(S.budget-60)/340*100+'%');$('.bn',sc).textContent=S.budget+' €';$('#ins',sc).textContent=`Con ${S.budget} € suelen salir ${nHint(S)} de 12 destinos.`;$$('[data-bud]',sc).forEach(b=>b.setAttribute('aria-pressed',+b.dataset.bud===S.budget));return}
   if(k==='code'){S.code=t.value.replace(/\D/g,'').slice(0,6);S.codeErr=false;rerender();const n=$('[data-bind=code]',sc);n&&n.focus();return}
   if(k==='name'){S.name=t.value;S.nameErr=false;rerender();const n=$('[data-bind=name]',sc);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}return}
-  if(['rcust','rpp','hcust','htot'].includes(k)){S[k]=t.value;S.nameErr=false;rerender();const n=$('[data-bind='+k+']',sc);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}return}
+  if(['rcust','rpp','hcust','htot','asq'].includes(k)){S[k]=t.value;S.nameErr=false;rerender();const n=$('[data-bind='+k+']',sc);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}return}
   if(k==='oplan'){S.oplan=t.value;S.nameErr=false;rerender();const n=$('[data-bind=oplan]',sc);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}return}
   if(k==='xt'||k==='xa'){S[k]=t.value;rerender();const n=$('[data-bind='+k+']',sc);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}return}
   if(k==='gname'){S.gname=t.value;S.nameErr=false;rerender();const n=$('[data-bind=gname]',sc);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}return}
@@ -812,6 +824,7 @@ $('#vLive').onclick=()=>{setView('live');if(history.replaceState)history.replace
 $('#vBoard').onclick=()=>{setView('board');if(history.replaceState)history.replaceState(null,'','#board')};
 
 buildMenu();buildBoard();
+fetch('airports.json').then(r=>r.json()).then(d=>{AIRP=d;buildBoard();render(false)}).catch(()=>{});
 addEventListener('resize',sizeDev);
 const h=location.hash.slice(1);
 if(h==='board'){setView('board');render(false)}else{if(byId(h))cur=h;setView('live');render(true)}

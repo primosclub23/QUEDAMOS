@@ -45,6 +45,7 @@ Hecho solo con ejemplos: no hay backend, ni envío real de email, ni vuelos real
 
 ## Bugs y lecciones
 
+- **Resultados de búsqueda desbordaban la pantalla** (2026-12-07): con 5 resultados, A5 y G4 pasaban de 660 px. Se limitó a 4. Con datos reales hay que revisar el peor caso (nombres largos, 0 resultados).
 - **Contador de pantallas** (2026-12-07): se anunció 54 y 60 cuando eran 53 y 59. Contar siempre con el tablero (`.bwrap .sc`), no sumando a mano.
 - **`st` en una pantalla pisa el estado en vivo** (2026-12-07): las pantallas con `st` lo reaplican al navegar, así que borraban los gastos añadidos. `st` solo para variantes de error; el estado de ejemplo va en `DEMO`.
 - **Letras cortadas en titulares** (2026-12-06): el contenedor de cada palabra del efecto de aparición tenía `overflow:hidden` con casi nada de margen, y recortaba cursivas, acentos y trazos que bajan. Solución: margen interior por los cuatro lados compensado con margen negativo.
@@ -87,6 +88,8 @@ Verificado en las páginas de cada proveedor o en resultados de búsqueda; lo ma
 | Alojamiento | Booking Demand API | Exige ser Managed Affiliate Partner con contrato. Empezar con enlaces de afiliado filtrados |
 
 Conclusión provisional: la app **no necesita reservar**. Para el MVP basta Travelpayouts (precios orientativos + enlaces), OurAirports para el listado de aeropuertos, y Google Places o Foursquare para los restaurantes (con cuota gratis) más enlaces de reserva. El punto medio de una cena se calcula en la propia app a partir de las zonas.
+
+**Aeropuertos reales ya integrados** (2026-12-07): `app/airports.json` (226 KB) sale de `airports.csv` de OurAirports (12,8 MB, dominio público), filtrado a aeropuertos grandes y medianos con servicio regular e IATA. Buscador por ciudad o código en A5 y G4, más «Usar mi ubicación» (aeropuerto más cercano; **sin probar en móvil**, solo existe en navegadores con geolocalización). Los nombres en español salen de Wikidata (consulta SPARQL por código IATA, ~300 KB; CC0): 2.366 de 3.245 aeropuertos tienen ciudad en español, el resto queda con el nombre de OurAirports (inglés). El buscador entiende ambos idiomas (`Lisbon` y `Lisboa`). Límite: «Roma» sale primero Roma (Australia) antes que Roma (Italia) porque solo se prioriza España. Para regenerar: bajar el CSV a una carpeta aparte y filtrar columnas `scheduled_service=yes`, `iata_code` no vacío y `type` large/medium.
 
 Sin investigar: geocodificación (pasar barrios a coordenadas), coste real de Google Places a escala, y si Travelpayouts cubre precios por trayecto para el cálculo de «reparto justo».
 
