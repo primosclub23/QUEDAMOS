@@ -510,9 +510,9 @@ function settle(S){const P=ppl(S),n=P.length,tot=S.exp.reduce((a,e)=>a+e.amt,0),
 
 add('c6','D','Eres el capitán','Alguien tiene que reservar la casa y adelantar el dinero: por defecto es quien organiza, y se puede pasar el cargo. Si el plan depende de alguien (una despedida, un cumple), no se puede reservar hasta que esa persona confirme: los botones se apagan y dicen a quién se espera. La app no reserva: abre el proveedor y, al volver, pide anotar lo pagado.',S=>{const P=ppl(S),kn=S.key>=0?P[S.key+1]:'',wait=S.key>=0&&!S.keyok;
 const g=wait?'class="bp off" data-toast="Espera a que confirme '+kn+'"':'';return `${sb()}${tb()}${H('Eres el capitán','Tú reservas el alojamiento y el resto te paga su parte.')}
-<div class="rev"><div class="r"><div><small>Alojamiento propuesto</small><b>Casa en Alfama · 6 personas</b></div></div><div class="r"><div><small>Total</small><b>252 € · 42 € por persona</b></div></div><div class="r"><div><small>Apuntados</small><b>${wait?'5 de 6 han confirmado':'6 de 6 han confirmado'}</b></div></div></div>
+<div class="rev"><div class="r"><div><small>${hOf(S).mine?'Alojamiento elegido':'Alojamiento propuesto'}</small><b>${hOf(S).n}</b></div></div><div class="r"><div><small>Total</small><b>${hOf(S).t?eur(hOf(S).t)+' · '+eur(hOf(S).t/nP(S))+' por persona':'Lo anotas al reservar'}</b></div></div><div class="r"><div><small>Apuntados</small><b>${wait?'5 de 6 han confirmado':'6 de 6 han confirmado'}</b></div></div></div>
 ${S.key>=0?`<div class="ins" style="background:${wait?'#FFE6A8':'var(--lime)'}"><span>${wait?`Esperando a <b>${kn}</b>: sin su sí no se reserva nada.`:`<b>${kn}</b> ya ha confirmado. Podéis reservar.`}</span></div>`:'<p class="hnt">Reserva cuando todos hayan confirmado.</p>'}
-<div class="bot">${wait?`<button ${g}>Reservar en el proveedor</button><button ${g}>Ya lo he reservado</button>`:B('Reservar en el proveedor',{c:'lime',act:'toast:Demo: se abre la web del alojamiento'})+B('Ya lo he reservado',{go:'c8',act:'prefill'})}${L('Pasar el cargo de capitán','c9')}</div>`},{tip:'Mira la variante con la persona imprescindible sin confirmar.'});
+<div class="bot">${wait?`<button ${g}>Reservar en el proveedor</button><button ${g}>Ya lo he reservado</button>`:B('Reservar en el proveedor',{c:'lime',act:'toast:Demo: se abre la web del alojamiento'})+B('Ya lo he reservado',{go:'c8',act:'prefill'})}${L('¿Otro alojamiento? Añádelo tú','c12')}${L('Pasar el cargo de capitán','c9')}</div>`},{tip:'Mira la variante con la persona imprescindible sin confirmar.'});
 
 add('c9','D','Pasar el cargo','El cargo no se impone: se pide y la otra persona tiene que aceptar. Hasta entonces sigues siendo el capitán, así no queda un hueco en el que nadie reserva.',S=>{const F=S.friends.length?S.friends:['Lucía','Marta','Carla','Irene','Paula'];return `${sb()}${tb()}${H('¿Quién será capitán?','Le llegará una petición y tendrá que aceptarla.')}
 <div class="air tight" role="radiogroup">${F.map((n,i)=>`<button data-cpick="${i}" aria-pressed="${S.cap===i}">${av(COLORS[i%6],ini(n),34)}<span>${n}<small>${i===S.key?'Es la persona imprescindible':'Reservaría el alojamiento'}</small></span><span class="rd"></span></button>`).join('')}</div>
@@ -524,6 +524,13 @@ add('c10','D','Esperando respuesta','Mientras la otra persona no acepte, sigues 
 add('c11','D','Te piden ser capitán','Lo que ve la otra persona: qué implica (reservar y adelantar el dinero) y que cobrará su parte de los demás. Aceptar y rechazar pesan igual, y rechazar no avisa de forma incómoda.',S=>`${sb()}${tb({back:false})}${H(S.name.trim()+' te pide ser capitán','Escapada a Lisboa · 12–14 feb')}
 <div class="rev"><div class="r"><div><small>Tendrías que</small><b>Reservar la casa en Alfama</b></div></div><div class="r"><div><small>Adelantarías</small><b>252 € (42 € cada uno)</b></div></div><div class="r"><div><small>Te lo devolverían</small><b>Los otros 5, por Bizum</b></div></div></div>
 <div class="bot">${B('Acepto ser capitán',{c:'lime',act:'capaccept',go:'c6'})}${B('Prefiero que no',{c:'ghost',act:'toast:Se lo decimos con tacto a '+S.name.trim()})}</div>`);
+
+add('c12','D','Vuestro propio alojamiento','Si el alojamiento que queréis no sale entre las propuestas, se añade a mano con nombre y precio total. El capitán sigue reservando por su cuenta, y el gasto, el reparto y los avisos funcionan igual que con uno recomendado.',S=>`${sb()}${tb()}${H('Vuestro propio alojamiento','Añade el que habéis elegido y seguimos con él.')}
+<label class="fld ${S.nameErr?'bad':''}"><span>Nombre o enlace</span><input data-bind="hcust" type="text" placeholder="Piso en Chiado" value="${S.hcust}"></label>
+${S.nameErr?`<p class="er" role="alert">Escribe cómo se llama.</p>`:''}
+<label class="fld"><span>Precio total (€)</span><input data-bind="htot" type="text" inputmode="decimal" placeholder="300" value="${S.htot}"></label>
+<p class="hnt">${parseFloat(S.htot)>0?`Salen <b>${eur(parseFloat(S.htot.replace(',','.'))/nP(S))}</b> por persona entre ${nP(S)}.`:'Con el total calculamos lo que toca a cada uno.'}</p>
+<div class="bot">${B('Usar este alojamiento',{act:'hcust',go:'c6',c:S.hcust.trim()?'lime':'off'})}${L('Volver a la propuesta','c6','data-act="hclear"')}</div>`,{tip:'Pulsa «Usar este alojamiento» sin nombre.'});
 
 add('c7','D','Gastos del grupo','Un solo sitio para ver quién ha pagado qué y quién debe a quién, durante todo el viaje: la casa, un taxi, una comida… Cada gasto se reparte solo entre quienes participaron. Se simplifican las deudas al mínimo de pagos (no «A paga a B que paga a C») y cada pago se marca como hecho. Las transferencias se hacen fuera (Bizum…): la app solo lleva la cuenta.',S=>{const x=settle(S);const me=0;const mine=x.net[me];
 const lines=S.exp.map(e=>`${e.t} ${eur(e.amt)} (${x.P[e.by]})`).join(' · ')||'Aún no hay gastos.';
@@ -566,6 +573,8 @@ const DAYS=['Vie 11 dic','Sáb 12 dic','Jue 17 dic','Vie 18 dic','Sáb 19 dic','
 const CITIES=['Madrid','Barcelona','Valencia','Sevilla'],CUIS=['Española','Italiana','Japonesa','Mexicana','Cualquiera'],BARR=['Centro','Chamberí','Malasaña','Salamanca','Lavapiés'],DIET=['Vegetariano','Sin gluten','Sin marisco','Sin restricciones'];
 const PR=['Sin límite','€','€€','€€€'],PRT=['Sin límite de precio','Hasta 20 € por persona','De 20 a 40 € por persona','Más de 40 € por persona'];
 const RESTS=[['Casa Lola','Española','€€','26 €','9 min'],['Trattoria Nonna','Italiana','€€','24 €','12 min'],['Kōbō Ramen','Japonesa','€','17 €','7 min']];
+const restOf=S=>S.drest>=0?RESTS[S.drest]:[S.rcust.trim()||'Vuestro sitio','Elegido por vosotros','',(parseFloat(S.rpp)>0?S.rpp+' €':'—'),'—'];
+const hOf=S=>S.hcust.trim()?{n:S.hcust.trim(),t:parseFloat(String(S.htot).replace(',','.'))||0,mine:true}:{n:'Casa en Alfama · 6 personas',t:252,mine:false};
 const nP=S=>S.friends.length?S.friends.length+1:6;
 const dayList=S=>(S.ddays.length?S.ddays:[1,3,4]).map(i=>DAYS[i]);
 const slotTxt=S=>S.dslot==='comida'?'Comida':'Cena';
@@ -609,14 +618,22 @@ add('f6','F','Qué no puedes comer','Una pregunta que evita el error más incóm
 add('f7','F','¡Ya hay cena!','Mejor día, zona y tres sitios con precio, tipo y minutos de media. Se explica qué se ha tenido en cuenta (zonas, precio, restricciones). La recomendación viene elegida; se puede cambiar con un toque.',S=>`${sb()}<div class="hd" style="margin-top:14px"><h2>¡Ya hay cena!</h2><p>Con las respuestas de los ${nP(S)}, esto os encaja.</p></div>
 <div class="inv" style="margin-bottom:10px"><span class="mono" style="position:relative;z-index:1">${slotTxt(S).toUpperCase()} · ${S.dcity.toUpperCase()}</span><h3 style="position:relative;z-index:1">${dayList(S)[0]}</h3><div class="tags"><span>6 de 6 pueden</span><span>Zona: Malasaña</span></div></div>
 ${RESTS.map((r,i)=>`<button class="opt" data-drest="${i}" aria-pressed="${S.drest===i}"><span class="oi" style="--c:${COLORS[i]}">${r[0][0]}</span><span><b>${r[0]}</b><small>${r[1]} · ${r[2]} · ~${r[3]} por persona · ${r[4]} de media</small></span></button>`).join('')}
-<div class="bot">${B('Reservar mesa',{c:'lime',go:'f8'})}</div>`);
+${S.drest<0?`<button class="opt" aria-pressed="true"><span class="oi" style="--c:${C.sky}">${(S.rcust.trim()||'V')[0].toUpperCase()}</span><span><b>${restOf(S)[0]}</b><small>Elegido por vosotros</small></span></button>`:''}
+<div class="bot">${B('Reservar mesa',{c:'lime',go:'f8'})}${L('¿Queréis otro sitio? Añádelo tú','f11')}</div>`);
 
-add('f8','F','Reserva la mesa','Igual que el alojamiento en las escapadas: reserva el capitán (quien organiza), y si el plan depende de una persona imprescindible, los botones esperan a que confirme. La app abre el restaurante; no reserva por su cuenta.',S=>{const P=ppl(S),wait=S.key>=0&&!S.keyok,kn=S.key>=0?P[S.key+1]:'',r=RESTS[S.drest],g=wait?`class="bp off" data-toast="Espera a que confirme ${kn}"`:'';return `${sb()}${tb()}${H('Reserva la mesa','Eres el capitán: reservas tú y luego se reparte la cuenta.')}
+add('f8','F','Reserva la mesa','Igual que el alojamiento en las escapadas: reserva el capitán (quien organiza), y si el plan depende de una persona imprescindible, los botones esperan a que confirme. La app abre el restaurante; no reserva por su cuenta.',S=>{const P=ppl(S),wait=S.key>=0&&!S.keyok,kn=S.key>=0?P[S.key+1]:'',r=restOf(S),g=wait?`class="bp off" data-toast="Espera a que confirme ${kn}"`:'';return `${sb()}${tb()}${H('Reserva la mesa','Eres el capitán: reservas tú y luego se reparte la cuenta.')}
 <div class="rev"><div class="r"><div><small>Sitio</small><b>${r[0]} · ${r[1]}</b></div></div><div class="r"><div><small>Cuándo</small><b>${dayList(S)[0]} · ${S.dslot==='comida'?'14:30':'21:00'}</b></div></div><div class="r"><div><small>Mesa para</small><b>${nP(S)} personas</b></div></div></div>
 ${S.key>=0?`<div class="ins" style="background:${wait?'#FFE6A8':'var(--lime)'}"><span>${wait?`Esperando a <b>${kn}</b>: sin su sí no se reserva nada.`:`<b>${kn}</b> ya ha confirmado. Podéis reservar.`}</span></div>`:'<p class="hnt">Reserva cuando todos hayan confirmado.</p>'}
 <div class="bot">${wait?`<button ${g}>Reservar en el restaurante</button><button ${g}>Ya está reservada</button>`:B('Reservar en el restaurante',{c:'lime',act:'toast:Demo: se abre la web del restaurante'})+B('Ya está reservada',{go:'f9'})}${L('Pasar el cargo de capitán','c9')}</div>`},{tip:'Mira que los botones se apagan si falta la persona imprescindible (pantalla E10, mismo comportamiento).'});
 
-add('f9','F','Mesa reservada','Cierra el plan con lo esencial en una tarjeta. No habla de dinero todavía: en una cena nadie adelanta nada, la cuenta se paga al final. Al día siguiente se pregunta quién la pagó (pantalla siguiente).',S=>{const r=RESTS[S.drest],cf=Array.from({length:14},(_,i)=>`<i style="left:${(i*37)%100}%;top:${(i*53)%30}px;width:${6+i%3*3}px;height:${10+i%4*3}px;background:${COLORS[i%6]};transform:rotate(${i*41}deg)"></i>`).join('');return `<div class="conf">${cf}</div>${sb()}<div class="ctr" style="margin-top:26px"><h2>¡Mesa reservada!</h2><p>${r[0]} · ${dayList(S)[0]} · ${nP(S)} personas</p></div><div style="height:14px"></div>
+add('f11','F','Vuestro propio sitio','Si el sitio que queréis no sale en la lista, se añade a mano con solo el nombre (el precio es opcional). Todo lo que sigue (reserva, cuenta) usa ese sitio igual que uno recomendado. La app nunca obliga a elegir una recomendación.',S=>`${sb()}${tb()}${H('Vuestro propio sitio','Añade el restaurante que queréis y seguimos con él.')}
+<label class="fld ${S.nameErr?'bad':''}"><span>Nombre del sitio</span><input data-bind="rcust" type="text" placeholder="Bar El Rincón" value="${S.rcust}"></label>
+${S.nameErr?`<p class="er" role="alert">Escribe el nombre del sitio.</p>`:''}
+<label class="fld"><span>Precio aproximado por persona (opcional)</span><input data-bind="rpp" type="text" inputmode="decimal" placeholder="25" value="${S.rpp}"></label>
+<p class="hnt">Reservarás tú en el sitio; nosotros guardamos el día y avisamos al grupo.</p>
+<div class="bot">${B('Usar este sitio',{act:'rcust',go:'f8',c:S.rcust.trim()?'lime':'off'})}${L('Volver a las recomendaciones','f7')}</div>`,{tip:'Pulsa «Usar este sitio» sin nombre.'});
+
+add('f9','F','Mesa reservada','Cierra el plan con lo esencial en una tarjeta. No habla de dinero todavía: en una cena nadie adelanta nada, la cuenta se paga al final. Al día siguiente se pregunta quién la pagó (pantalla siguiente).',S=>{const r=restOf(S),cf=Array.from({length:14},(_,i)=>`<i style="left:${(i*37)%100}%;top:${(i*53)%30}px;width:${6+i%3*3}px;height:${10+i%4*3}px;background:${COLORS[i%6]};transform:rotate(${i*41}deg)"></i>`).join('');return `<div class="conf">${cf}</div>${sb()}<div class="ctr" style="margin-top:26px"><h2>¡Mesa reservada!</h2><p>${r[0]} · ${dayList(S)[0]} · ${nP(S)} personas</p></div><div style="height:14px"></div>
 <div class="ck done"><span class="bx"></span><div><b>Mesa confirmada</b><small>${r[0]} · ${S.dslot==='comida'?'14:30':'21:00'}</small></div></div>
 <div class="ck"><span class="bx"></span><div><b>Después de la cena</b><small>Te recordaremos anotar la cuenta</small></div><button class="mini" data-go="f10" data-act="prefill" data-pre="Cena">Ver cómo</button></div>
 <div class="bot">${B('Añadir al calendario',{c:'lime',act:'toast:Añadido a tu calendario'})}${L('Compartir con el grupo','f9','data-toast="Enlace copiado"')}</div>`});
@@ -662,7 +679,7 @@ add('o6','G','Plan cerrado (otro plan)','Cierra con lo esencial y avisa a todos.
 <div class="ck"><span class="bx"></span><div><b>¿Hay algo que repartir?</b><small>Un regalo, la comida, el local…</small></div><button class="mini" data-go="c7">Gastos</button></div>
 <div class="bot">${B('Añadir al calendario',{c:'lime',act:'toast:Añadido a tu calendario'})}${L('Compartir con el grupo','o6','data-toast="Enlace copiado"')}</div>`});
 
-const INIT={email:'ana@email.com',emailErr:false,code:'',codeErr:false,name:'Ana',nameErr:false,color:C.coral,air:'MAD',near:true,type:'escapada',months:[1,2],nights:2,plan:'Escapada de las de siempre',resp:3,size:6,wk:['','','','','',''],showMiss:false,budget:150,nobud:false,exp:[],paid:{},xt:'',xa:'',xby:0,key:-1,keyok:false,cap:-1,otype2:'',oplan:'',oslot:'n',xex:[],ddays:[],dslot:'cena',dcity:'Madrid',dcuis:[],dprice:2,dw:[],dbar:'',ddiet:[],drest:0,notifEmail:true,notifPush:false,mode:'signup',acctErr:'',friends:[],newName:'',friendErr:'',gname:'',gother:false};
+const INIT={email:'ana@email.com',emailErr:false,code:'',codeErr:false,name:'Ana',nameErr:false,color:C.coral,air:'MAD',near:true,type:'escapada',months:[1,2],nights:2,plan:'Escapada de las de siempre',resp:3,size:6,wk:['','','','','',''],showMiss:false,budget:150,nobud:false,exp:[],paid:{},xt:'',xa:'',xby:0,key:-1,keyok:false,cap:-1,rcust:'',rpp:'',hcust:'',htot:'',otype2:'',oplan:'',oslot:'n',xex:[],ddays:[],dslot:'cena',dcity:'Madrid',dcuis:[],dprice:2,dw:[],dbar:'',ddiet:[],drest:0,notifEmail:true,notifPush:false,mode:'signup',acctErr:'',friends:[],newName:'',friendErr:'',gname:'',gother:false};
 const fresh=()=>({...INIT,months:[...INIT.months],wk:[...INIT.wk],friends:[...INIT.friends],exp:[],paid:{},ddays:[],dcuis:[],dw:[],ddiet:[],xex:[]});
 const DEMO={...INIT,code:'482917',wk:['y','n','y','m','n','y'],friends:['Lucía','Marta','Carla','Irene','Paula'],gname:'Marta',exp:[{t:'Casa',amt:252,by:0},{t:'Cena',amt:138,by:2}],paid:{},xt:'Casa',xa:'252',key:2,keyok:true,cap:1,ddays:[1,3,4],dw:['y','m','y'],oplan:'Cumple de Marta',otype2:'Cumpleaños',dbar:'Malasaña',ddiet:['Sin restricciones'],dcuis:['Española','Italiana']};
 let S=fresh();
@@ -746,6 +763,9 @@ dev.addEventListener('click',e=>{
     if(a==='contacts'){['Lucía','Marta','Carla','Irene','Paula'].forEach(addFriend);S.friendErr='';rerender();return toast('5 contactos añadidos')}
     if(a==='friends'){if(!S.friends.length){S.friendErr='Añade al menos a una persona para seguir.';return rerender()}S.friendErr='';return go(d.go)}
     if(a==='gnext'){if(!S.gname.trim()){S.nameErr=true;return rerender()}S.nameErr=false;return go(d.go)}
+    if(a==='rcust'){if(!S.rcust.trim()){S.nameErr=true;return rerender()}S.nameErr=false;S.drest=-1;return go(d.go)}
+    if(a==='hcust'){if(!S.hcust.trim()){S.nameErr=true;return rerender()}S.nameErr=false;return go(d.go)}
+    if(a==='hclear'){S.hcust='';S.htot='';S.nameErr=false;return go(d.go)}
     if(a==='oname'){if(!S.oplan.trim()){S.nameErr=true;return rerender()}S.nameErr=false;return go(d.go)}
     if(a==='ddays'){if(!S.ddays.length)return toast('Elige al menos un día');return go(d.go)}
     if(a==='dwdone'){const L=dayList(S);if(L.some((_,i)=>!S.dw[i])){S.showMiss=true;return rerender()}S.showMiss=false;return go(d.go)}
@@ -754,7 +774,7 @@ dev.addEventListener('click',e=>{
     if(a==='capaccept'){S.cap=-1;toast('Ahora eres el capitán');return go(d.go)}
     if(a==='capsend'){if(S.cap<0)return toast('Elige a alguien');return go(d.go)}
     if(a==='capcancel'){S.cap=-1;return go(d.go)}
-    if(a==='prefill'){S.xt=d.pre||'Casa';S.xa=d.pre?'':'252';S.xby=0;S.xex=[];return go(d.go)}
+    if(a==='prefill'){S.xa=d.pre?'':String(hOf(S).t||'');S.xt=d.pre||(hOf(S).mine?hOf(S).n:'Casa');S.xby=0;S.xex=[];return go(d.go)}
     if(a==='newexp'){S.xt='';S.xa='';S.xby=0;S.xex=[];return go(d.go)}
     if(a==='saveexp'){const v=parseFloat(String(S.xa).replace(',','.'))||0;if(!S.xt.trim()||v<=0){S.nameErr=true;return toast('Pon qué es y cuánto')}const P=ppl(S);S.exp=[...S.exp,{t:S.xt.trim(),amt:v,by:S.xby,w:P.map((_,i)=>i).filter(i=>!S.xex.includes(i))}];S.xex=[];S.paid={};return go(d.go)}
     if(a==='copy')return toast('Enlace copiado');
@@ -768,6 +788,7 @@ dev.addEventListener('input',e=>{
   if(k==='budget'){S.budget=+t.value;t.style.setProperty('--p',(S.budget-60)/340*100+'%');$('.bn',sc).textContent=S.budget+' €';$('#ins',sc).textContent=`Con ${S.budget} € suelen salir ${nHint(S)} de 12 destinos.`;$$('[data-bud]',sc).forEach(b=>b.setAttribute('aria-pressed',+b.dataset.bud===S.budget));return}
   if(k==='code'){S.code=t.value.replace(/\D/g,'').slice(0,6);S.codeErr=false;rerender();const n=$('[data-bind=code]',sc);n&&n.focus();return}
   if(k==='name'){S.name=t.value;S.nameErr=false;rerender();const n=$('[data-bind=name]',sc);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}return}
+  if(['rcust','rpp','hcust','htot'].includes(k)){S[k]=t.value;S.nameErr=false;rerender();const n=$('[data-bind='+k+']',sc);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}return}
   if(k==='oplan'){S.oplan=t.value;S.nameErr=false;rerender();const n=$('[data-bind=oplan]',sc);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}return}
   if(k==='xt'||k==='xa'){S[k]=t.value;rerender();const n=$('[data-bind='+k+']',sc);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}return}
   if(k==='gname'){S.gname=t.value;S.nameErr=false;rerender();const n=$('[data-bind=gname]',sc);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}return}
