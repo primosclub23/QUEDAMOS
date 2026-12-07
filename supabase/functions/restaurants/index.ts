@@ -14,7 +14,7 @@ const ZONES: Record<string, [number, number]> = {
   "Madrid/Centro": [40.4168, -3.7038], "Madrid/Chamberí": [40.4340, -3.7040],
   "Madrid/Malasaña": [40.4256, -3.7036], "Madrid/Salamanca": [40.4300, -3.6830],
   "Madrid/Lavapiés": [40.4086, -3.7000],
-  "Tarragona/Rambla Nova": [41.1170, 1.2475], "Tarragona/Part Alta": [41.1189, 1.2575], "Tarragona/Serrallo": [41.1095, 1.2540],
+  "Tarragona/Rambla Nova": [41.1170, 1.2475], "Tarragona/Part Alta": [41.1189, 1.2575], "Tarragona/Serrallo": [41.1090, 1.2590],
   "Barcelona": [41.3874, 2.1686], "Valencia": [39.4699, -0.3763], "Sevilla": [37.3891, -5.9845],
 };
 const CUISINES: Record<string, string> = {
@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
 
   const [lat, lon] = ZONES[zone];
   const q = new URLSearchParams({
-    ll: `${lat},${lon}`, radius: "1500", categories: "13065", limit: "30",
+    ll: `${lat},${lon}`, radius: "1500", fsq_category_ids: "4d4b7105d754a06374d81259", limit: "30",
     fields: "fsq_place_id,name,categories,location,website,tel,distance",
   });
   if (CUISINES[cuisine]) q.set("query", CUISINES[cuisine]);

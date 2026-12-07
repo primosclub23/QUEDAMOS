@@ -233,3 +233,4 @@ El servidor de vista previa de la app no pudo arrancar desde la carpeta `Desktop
 
 - Zonas de cena nuevas: `Tarragona/Rambla Nova`, `Tarragona/Part Alta`, `Tarragona/Serrallo` (función `restaurants` y selector de `plan.html`). Coordenadas aproximadas, a comprobar con las direcciones que devuelve Foursquare.
 - Aeropuertos: Tarragona no tiene; el buscador la asocia a Reus (REU) y Barcelona (BCN) mediante `ALIAS` (también Salou, Cambrils, Vila-seca). El buscador ya no repite aeropuertos.
+- Bug encontrado al añadir Tarragona: el parámetro `categories=13065` (id numérico antiguo) NO filtraba en la API nueva de Foursquare y salían monumentos, plazas, supermercados y librerías. Solución: `fsq_category_ids=4d4b7105d754a06374d81259` (Dining and Drinking; incluye cafés y bares). El id hex de «Restaurant» devolvía 0. Afecta también a Madrid/Barcelona/Valencia/Sevilla (mejora). Zona Serrallo reajustada a (41.109, 1.259), a verificar.
