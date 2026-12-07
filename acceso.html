@@ -29,6 +29,7 @@
     <p>Te mandamos un código al correo. Sin contraseñas.</p>
     <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="tu@correo.com">
     <button id="b-send">Enviar código</button>
+    <p style="margin-top:14px;font-size:13px;opacity:.7">Al continuar aceptas la <a href="privacidad.html" style="color:#c8f25c">política de privacidad</a>. Solo usamos tu correo para enviarte el código.</p>
   </section>
   <section id="s-code" hidden>
     <h1>Mira tu correo</h1>
@@ -45,8 +46,9 @@
   </section>
   <div id="msg" role="status"></div>
 </main>
+<script src="vendor/supabase.js"></script>
 <script type="module">
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const { createClient } = window.supabase; // supabase-js 2.120.0 alojado en vendor/ (sin CDN de terceros)
 // Clave PÚBLICA (publishable): está pensada para ir en el navegador. La seguridad la dan las reglas RLS.
 const sb = createClient('https://ktjznpttoxngiowcsmym.supabase.co', 'sb_publishable_zqkQxFMRUfU4gYKi4qoqhA_BzqAPxdf');
 const $ = id => document.getElementById(id);

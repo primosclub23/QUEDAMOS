@@ -24,8 +24,8 @@ jobs:
       - name: Preparar archivos públicos
         run: |
           mkdir _site
-          cp index.html acceso.html plan.html .htaccess _site/
-          cp -r diseno app _site/
+          cp index.html acceso.html plan.html privacidad.html .htaccess _site/
+          cp -r diseno app vendor _site/
           rm -f _site/app/restaurants.json
           echo "Se subirá:"; (cd _site && find . -type f | sort)
 

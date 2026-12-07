@@ -33,8 +33,10 @@
 </style>
 </head>
 <body><main id="app"><p>Cargando…</p></main><div id="msg" style="max-width:420px;margin:0 auto" role="status"></div>
+<p style="max-width:420px;margin:30px auto 0;text-align:center"><small><a href="privacidad.html">Privacidad</a></small></p>
+<script src="vendor/supabase.js"></script>
 <script type="module">
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const { createClient } = window.supabase; // supabase-js 2.120.0 alojado en vendor/ (sin CDN de terceros)
 // Clave PÚBLICA (publishable): segura en el navegador; la protección son las reglas RLS y las funciones.
 const sb = createClient('https://ktjznpttoxngiowcsmym.supabase.co', 'sb_publishable_zqkQxFMRUfU4gYKi4qoqhA_BzqAPxdf');
 const app = document.getElementById('app'), msg = document.getElementById('msg');
@@ -98,8 +100,16 @@ async function organizer(){
     <div id="g-days" hidden>${nextDays().map(d => `<label class="chk"><input type="checkbox" value="${d}"${[5,6].includes(new Date(d + 'T12:00:00').getDay()) ? ' checked' : ''}> ${fmt(d)}</label>`).join('')}</div>
     <button id="go" style="margin-top:10px">Crear y conseguir enlace</button>
     <button class="sec" id="out">Cerrar sesión</button>
+    <button class="sec" id="delacc">Eliminar mi cuenta y todos mis planes</button>
     ${mine ? '<h2>Tus planes</h2>' + mine : ''}`;
   document.getElementById('out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+  document.getElementById('delacc').onclick = async () => {
+    if (!confirm('¿Eliminar tu cuenta y TODOS tus planes? No se puede deshacer.')) return;
+    if (!confirm('Última confirmación: se borrarán también las respuestas de tus amigos en esos planes.')) return;
+    const { error } = await sb.rpc('delete_my_account');
+    if (error) return err(error);
+    await sb.auth.signOut(); location.href = 'acceso.html';
+  };
   document.getElementById('kind').onchange = e => { const k = e.target.value; document.getElementById('g-cena').hidden = k !== 'cena'; document.getElementById('g-otro').hidden = k !== 'otro'; document.getElementById('g-days').hidden = k === 'escapada'; document.getElementById('g-sat').hidden = k !== 'escapada'; };
   app.querySelectorAll('[data-name]').forEach(b => b.onclick = () => { document.getElementById('name').value = b.dataset.name; });
   document.getElementById('go').onclick = async () => {
@@ -149,14 +159,14 @@ async function guest(keepMsg){
   let body = '';
   if (!me){
     const free = plan.members.filter(m => !m.claimed);
-    body = `<h2>¿Quién eres?</h2>` +
+    body = `<h2>¿Quién eres?</h2><p><small>Guardamos tu nombre y tus respuestas solo para este plan. Puedes borrarlos cuando quieras. <a href="privacidad.html">Privacidad</a></small></p>` +
       (free.map(m => `<button class="sec" data-claim="${m.id}">${esc(m.name)}</button>`).join('') || '<p>Ya están todos los nombres elegidos.</p>') +
       (plan.members.some(m => m.claimed && !m.is_organizer) ? '<p><small>¿Tu nombre no sale porque ya respondiste desde otro móvil o navegador? Pídele a quien organiza que lo libere y tus respuestas se recuperan.</small></p>' : '') +
       `<h2>¿No estás en la lista?</h2><input id="newname" placeholder="Tu nombre" maxlength="40"><button class="sec" id="join">Unirme</button>`;
   } else {
     const mem = plan.members.find(m => m.id === me.member_id);
     body = `<h2>Hola, ${esc(mem ? mem.name : '')}</h2>${isTrip ? `<h2>¿Desde dónde sales?</h2><input id="air" placeholder="Ciudad o aeropuerto (ej. Madrid, BCN)" autocomplete="off"><div id="airres" class="air" hidden></div><p id="airsel" style="margin-top:-4px"></p>` : ''}<h2>¿Cuándo puedes?</h2><div id="days"></div>
-      ${plan.kind === 'cena' ? `<h2>¿Alguna restricción?</h2><p><small>Para elegir un sitio que sirva a todos.</small></p>${DIETS.map(d => `<label class="chk"><input type="checkbox" name="diet" value="${d}"> ${d}</label>`).join('')}` : ''}
+      ${plan.kind === 'cena' ? `<h2>¿Alguna restricción?</h2><p><small>Opcional. Es un dato sensible: solo se usa para elegir restaurante, solo lo ve el grupo y puedes quitarlo cuando quieras.</small></p>${DIETS.map(d => `<label class="chk"><input type="checkbox" name="diet" value="${d}"> ${d}</label>`).join('')}` : ''}
       <input id="budget" type="number" min="0" inputmode="numeric" placeholder="Tope por persona en € (opcional)">
       <button id="save">${prev ? 'Actualizar mis respuestas' : 'Guardar mis respuestas'}</button>`;
   }
@@ -166,7 +176,8 @@ async function guest(keepMsg){
       <select id="keysel"><option value="">Nadie en concreto</option>${plan.members.map(m => `<option value="${m.id}"${m.id === plan.key_member_id ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
       <button class="sec" id="keysave">Guardar</button>
       <h2>Personas</h2>${plan.members.map(m => `<div class="row"><span>${esc(m.name)} <small>${m.answered ? (!m.claimed && !m.is_organizer ? '✅ respondió · nombre liberado' : '✅ respondió') : m.claimed ? 'entró, sin responder' : 'sin entrar'}</small></span>${m.claimed && !m.is_organizer ? `<button class="sec" style="width:auto;margin:0;padding:8px 12px" data-free="${m.id}">Liberar</button>` : ''}</div>`).join('')}
-      <div id="results"></div>` : '';
+      <div id="results"></div>
+      <h2>Zona delicada</h2><button class="sec" id="delplan">Borrar este plan</button>` : '';
   const ch = plan.settings && plan.settings.chosen, N = plan.members.length;
   const addDay = d => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + 1); return x.toISOString().slice(0, 10); };
   const eur = c => (Math.round(c) / 100).toLocaleString('es-ES', { maximumFractionDigits: 2 }) + ' €';
@@ -215,7 +226,8 @@ async function guest(keepMsg){
         <p style="margin-bottom:6px"><small>Se reparte entre:</small></p>${plan.members.map(m => `<label class="chk"><input type="checkbox" name="esplit" value="${m.id}" checked> ${esc(m.name)}</label>`).join('')}
         <button id="eadd" style="margin-top:8px">Añadir gasto</button>` : ''}`;
   }
-  app.innerHTML = head + keyBox + body + chosenHtml + moneyHtml + ownerBox + (session ? '<p style="margin-top:18px"><a href="' + base + '">‹ Mis planes</a></p>' : '');
+  const eraseBox = me && !owner ? '<h2>Tus datos</h2><button class="sec" id="eraseme">Borrar mis datos de este plan</button>' : '';
+  app.innerHTML = head + keyBox + body + chosenHtml + moneyHtml + eraseBox + ownerBox + (session ? '<p style="margin-top:18px"><a href="' + base + '">‹ Mis planes</a></p>' : '');
 
   app.querySelectorAll('[data-claim]').forEach(b => b.onclick = async () => {
     const { data, error } = await sb.rpc('claim_member', { p_token: token, p_member_id: b.dataset.claim });
@@ -272,6 +284,18 @@ async function guest(keepMsg){
     const { error } = await sb.from('plans').update({ key_member_id: v, key_status: 'pending' }).eq('id', owner.id);
     if (error) return err(error);
     say(v ? 'Guardado. Esa persona debe confirmar.' : 'Sin persona imprescindible.', true); guest(true);
+  };
+  const er = document.getElementById('eraseme');
+  if (er) er.onclick = async () => {
+    if (!confirm('¿Borrar tus respuestas y tu nombre de este plan? No se puede deshacer.')) return;
+    if (await lcall('erase_member', {})) { localStorage.removeItem(keyOf(token)); say('Tus datos se han borrado.', true); guest(true); }
+  };
+  const dp = document.getElementById('delplan');
+  if (dp) dp.onclick = async () => {
+    if (!confirm('¿Borrar este plan entero, con todas las respuestas, gastos y alojamientos? No se puede deshacer.')) return;
+    const { error } = await sb.from('plans').delete().eq('id', owner.id);
+    if (error) return err(error);
+    location.href = base;
   };
   const on = (id, f) => { const el = document.getElementById(id); if (el) el.onclick = f; };
   on('cap-ask', async () => { const to = document.getElementById('cap-to').value; if (!to) return say('Elige a quién pedírselo.'); if (await lcall('request_captain_handover', { p_to: to })) { say('Petición enviada. El cargo cambia cuando acepte.', true); guest(true); } });
