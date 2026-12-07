@@ -156,9 +156,10 @@ async function guest(keepMsg){
   let chosenHtml = '';
   if (ch){
     const q = encodeURIComponent(ch.name), d1 = ch.date, d2 = addDay(ch.date);
-    const myFlight = ch.flight && prev && prev.origin ? (ch.flight.find(x => x.o === prev.origin) || {}).price : null;
+    const myF = ch.flight && prev && prev.origin ? ch.flight.find(x => x.o === prev.origin) : null, myFlight = myF ? myF.price : null;
     const lod = (plan.lodging || []).slice().sort((a, b) => b.votes.length - a.votes.length || a.total_cents - b.total_cents);
     chosenHtml = `<h2>📍 Destino elegido: ${esc(ch.name)}</h2><p>${fmt(ch.date)} · ${N} personas${myFlight != null ? ' · tu vuelo ≈ ' + myFlight + ' €' : ''}</p>
+      ${myF ? (keyBlock ? `<div class="card"><small>${lockMsg}</small></div>` : (myF.link ? `<a href="${esc(flightUrl(myF.link))}" target="_blank" rel="noopener sponsored"><button class="sec">✈️ Tu vuelo desde ${esc(airName(prev.origin))}: ${myF.price} € ↗</button></a>` : '')) : (isTrip && me ? '<p><small>Elige tu aeropuerto arriba para ver tu vuelo.</small></p>' : '')}
       <h2>🏠 Alojamiento</h2><p><small>No tenemos precios de alojamiento en directo: busca, pega aquí la opción y el precio total, y el grupo vota. Fechas de búsqueda orientativas (${fmt(d1)}–${fmt(d2)}), cámbialas en la web.</small></p>
       ${keyBlock ? `<div class="card"><small>${lockMsg}</small></div>` : `<a href="https://www.booking.com/searchresults.es.html?ss=${q}&checkin=${d1}&checkout=${d2}&group_adults=${Math.min(N, 30)}" target="_blank" rel="noopener"><button class="sec">Buscar en Booking ↗</button></a>
       <a href="https://www.airbnb.es/s/${q}/homes?checkin=${d1}&checkout=${d2}&adults=${N}" target="_blank" rel="noopener"><button class="sec">Buscar en Airbnb ↗</button></a>`}
@@ -344,7 +345,7 @@ async function flightIdeas(byO, bestDate, cap, plan, planId, lock){
     }));
     let dests = Object.keys(lists[0]).filter(d => lists.every(l => l[d]) && !origins.includes(d));
     const rows = dests.map(d => {
-      const per = origins.map((o, i) => ({ o, n: byO[o].length, price: lists[i][d].price, url: lock ? null : flightUrl(lists[i][d].link) }));
+      const per = origins.map((o, i) => ({ o, n: byO[o].length, price: lists[i][d].price, url: lock ? null : flightUrl(lists[i][d].link), link: lists[i][d].link }));
       return { d, per, total: per.reduce((a, x) => a + x.price * x.n, 0), max: Math.max(...per.map(x => x.price)) };
     }).sort((a, b) => a.total - b.total).slice(0, 5);
     box.innerHTML = '<h2>✈️ Destinos con vuelos baratos</h2>' + (rows.length
@@ -353,7 +354,7 @@ async function flightIdeas(byO, bestDate, cap, plan, planId, lock){
       : '<p>No hay destinos con vuelo desde todos los aeropuertos en ese mes. Prueba otra fecha o más cerca.</p>');
     box.querySelectorAll('[data-pick]').forEach(b => b.onclick = async () => {
       const r = rows.find(x => x.d === b.dataset.pick);
-      const chosen = { dest: r.d, name: placeName(r.d), date: bestDate, cap, flight: r.per.map(x => ({ o: x.o, price: x.price })) };
+      const chosen = { dest: r.d, name: placeName(r.d), date: bestDate, cap, flight: r.per.map(x => ({ o: x.o, price: x.price, link: x.link })) };
       const { error } = await sb.from('plans').update({ settings: { ...plan.settings, chosen } }).eq('id', planId);
       if (error) return err(error);
       say('Destino elegido ✅ Tus amigos ya lo ven.', true); guest(true);
