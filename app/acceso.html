@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Acceso · ¿Quedamos?</title>
+<style>
+  :root{--ink:#14110f;--paper:#f6f2ea;--lime:#c8f25c;--coral:#ff6b4a}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100dvh;display:grid;place-items:center;background:var(--ink);color:var(--paper);font:16px/1.4 system-ui,-apple-system,sans-serif;padding:20px}
+  main{width:100%;max-width:360px}
+  h1{font-size:28px;margin:0 0 6px}
+  p{margin:0 0 18px;opacity:.75}
+  input,button{width:100%;font:inherit;border-radius:14px;border:0;padding:14px 16px}
+  input{background:#2a2420;color:var(--paper);margin-bottom:10px;font-size:18px}
+  input#code{letter-spacing:.3em;text-align:center}
+  button{background:var(--lime);color:var(--ink);font-weight:700;cursor:pointer}
+  button[disabled]{opacity:.5;cursor:default}
+  button.link{background:none;color:var(--paper);font-weight:400;opacity:.7;margin-top:6px;text-decoration:underline}
+  #msg{min-height:22px;margin-top:12px;color:var(--coral);font-size:14px}
+  .ok{color:var(--lime)!important}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <section id="s-email">
+    <h1>Entra en ¿Quedamos?</h1>
+    <p>Te mandamos un código al correo. Sin contraseñas.</p>
+    <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="tu@correo.com">
+    <button id="b-send">Enviar código</button>
+  </section>
+  <section id="s-code" hidden>
+    <h1>Mira tu correo</h1>
+    <p id="sent-to">Escribe el código que te hemos enviado.</p>
+    <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="······">
+    <button id="b-verify">Entrar</button>
+    <button class="link" id="b-back">Usar otro correo</button>
+  </section>
+  <section id="s-in" hidden>
+    <h1>Dentro ✅</h1>
+    <p id="who"></p>
+    <button id="b-out">Cerrar sesión</button>
+  </section>
+  <div id="msg" role="status"></div>
+</main>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+// Clave PÚBLICA (publishable): está pensada para ir en el navegador. La seguridad la dan las reglas RLS.
+const sb = createClient('https://ktjznpttoxngiowcsmym.supabase.co', 'sb_publishable_zqkQxFMRUfU4gYKi4qoqhA_BzqAPxdf');
+const $ = id => document.getElementById(id);
+const show = id => ['s-email','s-code','s-in'].forEach(s => $(s).hidden = s !== id);
+const say = (t, ok) => { $('msg').textContent = t || ''; $('msg').className = ok ? 'ok' : ''; };
+const nice = e => /rate limit|too many/i.test(e.message) ? 'Demasiados intentos. Espera un poco y vuelve a probar.'
+  : /expired|invalid/i.test(e.message) ? 'Código incorrecto o caducado. Pide uno nuevo.' : 'No se ha podido: ' + e.message;
+let email = '';
+
+async function refresh(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if (session){ $('who').textContent = session.user.email; show('s-in'); } else show('s-email');
+}
+$('b-send').onclick = async () => {
+  email = $('email').value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(email)) return say('Escribe un correo válido.');
+  $('b-send').disabled = true; say('Enviando…');
+  const { error } = await sb.auth.signInWithOtp({ email, options:{ shouldCreateUser:true } });
+  $('b-send').disabled = false;
+  if (error) return say(nice(error));
+  say(''); $('sent-to').textContent = 'Código enviado a ' + email + '.'; show('s-code'); $('code').focus();
+};
+$('b-verify').onclick = async () => {
+  const token = $('code').value.replace(/\D/g,'');
+  if (token.length < 6) return say('Escribe el código completo.');
+  $('b-verify').disabled = true; say('Comprobando…');
+  const { error } = await sb.auth.verifyOtp({ email, token, type:'email' });
+  $('b-verify').disabled = false;
+  if (error) return say(nice(error));
+  say(''); refresh();
+};
+$('b-back').onclick = () => { say(''); show('s-email'); };
+$('b-out').onclick = async () => { await sb.auth.signOut(); say('Sesión cerrada.', true); refresh(); };
+refresh();
+</script>
+</body>
+</html>

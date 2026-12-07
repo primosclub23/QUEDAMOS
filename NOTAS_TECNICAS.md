@@ -134,3 +134,11 @@ El servidor de vista previa de la app no pudo arrancar desde la carpeta `Desktop
 - Verificado: sintaxis SQL/plpgsql con pglast (39 sentencias, 4 funciones plpgsql). **No ejecutado contra Postgres real** (sin Docker): el primer `db push` en CI es la primera prueba real. Nunca editar el esquema en el panel; todo por migraciones.
 - Lección CI: la CLI de Supabase actual apunta por defecto a la base LOCAL; en Actions hay que usar `supabase db push --remote` (sin ello falla con ECONNREFUSED 127.0.0.1:54322).
 - CI: en no interactivo `db push --remote` exige `--yes` para confirmar.
+
+## Login del organizador (2026-12-07)
+
+- `app/acceso.html`: página real de acceso con código por email (`signInWithOtp` → `verifyOtp`, supabase-js por CDN). Usa la clave PÚBLICA (publishable) y la URL del proyecto; es seguro publicarlas, la protección son las políticas RLS. Nunca poner aquí `service_role` ni `sb_secret_`.
+- Para que llegue el CÓDIGO (no un enlace) hay que editar la plantilla "Magic link" en Supabase (Auth > Email Templates) e incluir `{{ .Token }}`.
+- El remitente integrado de Supabase envía 2 correos/hora y solo a miembros del equipo: para uso real, SMTP propio (Resend/Brevo) en Auth > SMTP Settings.
+- Auth > URL Configuration: Site URL y redirect = https://primosclub23.github.io/QUEDAMOS/app/ (más http://127.0.0.1:4174 para pruebas).
+- Verificado: la página carga sin errores de consola. NO verificado: envío y verificación reales del código (depende de SMTP/plantilla).
