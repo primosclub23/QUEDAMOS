@@ -251,6 +251,7 @@ a{color:inherit;text-decoration:none}
 .sug button{padding:14px;border-radius:18px;background:#fff;border:2px solid rgba(14,11,20,.1);text-align:left;width:100%;transition:all .25s var(--ease)}.sug button:first-child{border-color:var(--ink);background:#F3FFB8}
 .sug b{display:block;font-size:.98rem;letter-spacing:-.015em}.sug small{opacity:.65;font-size:.78rem;line-height:1.25;display:block;margin-top:2px}
 .air.tight{gap:6px}.air.tight button{min-height:50px}.air button.done{opacity:.5}
+.xf{display:flex;flex-direction:column;flex:1;min-height:0}.xf .chip{min-height:36px;padding:0 12px;font-size:.84rem}.xf .chips{gap:6px}.xf .fld{margin-bottom:6px}.xf .fld input{height:46px}.xf .lab{margin:8px 0 5px}.xf .hd{margin-bottom:4px}
 .addrow{display:flex;gap:8px;margin-bottom:8px}.addrow input{flex:1;min-width:0;height:56px;border-radius:16px;border:2px solid rgba(14,11,20,.14);background:#fff;padding:0 16px;font-size:1.02rem;font-weight:600;outline:0;transition:border-color .2s,box-shadow .2s}.addrow input:focus{border-color:var(--ink);box-shadow:0 0 0 4px rgba(215,255,61,.6)}
 .addb{min-width:86px;border-radius:16px;background:var(--ink);color:var(--lime);font-weight:800;font-size:.95rem}.addb:active{transform:scale(.96)}
 .fchs{display:flex;flex-wrap:wrap;gap:7px;margin:2px 0 8px;max-height:150px;overflow:auto}.fch{display:inline-flex;align-items:center;gap:8px;padding:5px 5px 5px 5px;border-radius:99px;background:#fff;border:2px solid rgba(14,11,20,.12);font-weight:700;font-size:.9rem}.fch .av{border:0}.fch .x.st{background:var(--lime);color:var(--ink)}.fch .x{width:30px;height:30px;border-radius:50%;background:rgba(14,11,20,.08);font-size:1.15rem;line-height:1;display:grid;place-items:center}
@@ -328,7 +329,8 @@ const LANES=[
  ['B','Crear un plan','Cuatro pasos cortos y un resumen antes de crear nada.'],
  ['C','Entras por un enlace','La experiencia de cada amigo: sin cuenta, 2 minutos.'],
  ['D','Resultado y confirmación','De «ya hay plan» a «lo tengo todo para ir».'],
- ['E','Cuando algo sale mal','Cada fallo tiene su pantalla y siempre ofrece una salida.']
+ ['E','Cuando algo sale mal','Cada fallo tiene su pantalla y siempre ofrece una salida.'],
+ ['F','Plan de cena','Si eliges «Cena o quedada»: días, zona, precio y restaurantes. Tras «¿Con quién?» sigue este carril.']
 ];
 
 add('a1','A','Bienvenida','Dos caminos claros desde el principio: crear cuenta o iniciar sesión, cada uno con su pantalla. Quien llega con un enlace de un amigo no pasa por aquí: va directo a la invitación y no necesita cuenta.',S=>`${sb()}<div class="wel"><span class="bl"></span><span class="bl2"></span><span class="lg"><i>¿</i>Quedamos<i>?</i></span><h1>Que esta<br>vez <em>sí.</em></h1><p>Pasa un enlace. Cada uno marca lo suyo. Nosotros cuadramos fecha, sitio y precio.</p></div><div class="bot">${B('Crear cuenta',{go:'a2'})}${B('Iniciar sesión',{c:'ghost',go:'a2b'})}</div>`);
@@ -367,7 +369,8 @@ add('a6','A','Inicio (sin planes)','Una pantalla vacía nunca se queda vacía: e
 add('a7','A','Inicio (con planes)','Quien ya usa la app entra directo a sus planes, cada uno con una etiqueta de estado. Crear uno nuevo siempre está a mano. Es la pantalla a la que llega «Iniciar sesión».',S=>`${sb()}<div class="hd" style="margin-top:22px;display:flex;align-items:center;justify-content:space-between"><h2>Hola, ${S.name.trim()||'tú'}</h2>${av(S.color,ini(S.name),44)}</div>
 <div class="lab" style="margin-top:0">Tus planes</div>
 <button class="alt" style="width:100%;text-align:left" data-go="b6"><div><b>${S.plan}</b><small>Esperando respuestas · 4 de 6</small></div><span class="tag wait">En curso</span></button>
-<button class="alt" style="width:100%;text-align:left" data-go="c5"><div><b>Cena de cumple de Marta</b><small>Sáb 14 nov · 8 personas</small></div><span class="tag ok">Cerrado</span></button>
+<button class="alt" style="width:100%;text-align:left" data-go="c5"><div><b>Escapada a Lisboa</b><small>12–14 feb · Gastos: 390 € anotados</small></div><span class="tag ok">Cerrado</span></button>
+<button class="alt" style="width:100%;text-align:left" data-go="f9"><div><b>Cena de cumple de Marta</b><small>Sáb 14 nov · 8 personas</small></div><span class="tag ok">Cerrado</span></button>
 <div class="bot">${B('Crear plan nuevo',{go:'b1',c:'lime'})}</div>`);
 
 /* ---- B ---- */
@@ -381,7 +384,7 @@ ${S.friendErr?`<p class="er" role="alert">${S.friendErr}</p>`:''}
 <button class="srch" style="width:100%;margin-bottom:10px" data-act="contacts">＋ Elegir de mis contactos</button>
 ${n?`<div class="fchs">${S.friends.map((f,i)=>`<span class="fch">${av(COLORS[i%6],ini(f),30)}${f}<button class="x ${S.key===i?'st':''}" data-key="${i}" aria-label="Marcar a ${f} como imprescindible" aria-pressed="${S.key===i}">★</button><button class="x" data-rm="${i}" aria-label="Quitar a ${f}">×</button></span>`).join('')}</div>`:`<p class="hnt" style="margin:0 0 8px">O toca un nombre para añadirlo:</p><div class="chips">${['Lucía','Marta','Carla','Irene','Paula'].map(f=>`<button class="chip" data-sug="${f}">${f}</button>`).join('')}</div>`}
 <p class="hnt">${n?(S.key>=0?`<b>${S.friends[S.key]} es imprescindible</b>: sin su sí no se reserva nada.`:'¿Sin alguien no hay plan (una despedida, un cumple)? Toca ★ en su nombre.'):'Solo tú, por ahora.'} Reciben un enlace: no necesitan la app.</p>
-<div class="bot">${B('Siguiente',{act:'friends',go:'b2',c:n?'':'off'})}</div>`},{tip:'Pulsa «Elegir de mis contactos» o añade nombres a mano. Con la lista vacía, Siguiente avisa.'});
+<div class="bot">${B('Siguiente',{act:'friends',go:S.type==='cena'?'f1':'b2',c:n?'':'off'})}</div>`},{tip:'Pulsa «Elegir de mis contactos» o añade nombres a mano. Con la lista vacía, Siguiente avisa.'});
 
 add('b2','B','¿Cuándo?','No pide fechas exactas: pide meses y noches. La app prueba todos los findes de esos meses. Dice cuántos va a probar para que se entienda.',S=>{const n=S.months.length*2;return `${sb()}${tb({step:3,of:5})}${H('¿Cuándo os iría bien?','Elige los meses que os valen. Nosotros probamos los findes.')}
 <div class="lab">Meses</div><div class="chips">${MON.map((m,i)=>`<button class="chip" data-month="${i}" aria-pressed="${S.months.includes(i)}">${m}</button>`).join('')}</div>
@@ -493,16 +496,16 @@ add('c5','D','Plan cerrado','Una lista con lo que falta hacer (reservar vuelo, a
 <div class="ck done"><span class="bx"></span><div><b>Plan cerrado</b><small>Los 6 habéis confirmado</small></div></div>
 <div class="ck"><span class="bx"></span><div><b>Tu vuelo</b><small>Vie 12 · MAD → LIS · 89 €</small></div><button class="mini" data-toast="Demo: se abre la web de la aerolínea">Reservar</button></div>
 <div class="ck"><span class="bx"></span><div><b>Alojamiento · eres el capitán</b><small>Casa para 6 · 42 € por persona</small></div><button class="mini" data-go="c6">Reservar</button></div>
-<div class="bot">${B('Gastos del grupo',{c:'lime',go:'c7'})}${L('Añadir al calendario','c5','data-toast="Añadido a tu calendario"')}</div>`});
+<div class="bot">${B('Gastos del viaje',{c:'lime',go:'c7'})}${L('Añadir al calendario','c5','data-toast="Añadido a tu calendario"')}</div>`});
 
 
 const ppl=S=>[S.name.trim()||'Ana',...(S.friends.length?S.friends:['Lucía','Marta','Carla','Irene','Paula'])];
 const eur=n=>(Math.round(n*100)/100).toLocaleString('es-ES',{maximumFractionDigits:2})+' €';
-function settle(S){const P=ppl(S),n=P.length,tot=S.exp.reduce((a,e)=>a+e.amt,0),sh=tot/n;
- const net=P.map((_,i)=>S.exp.filter(e=>e.by===i).reduce((a,e)=>a+e.amt,0)-sh);
+function settle(S){const P=ppl(S),n=P.length,tot=S.exp.reduce((a,e)=>a+e.amt,0),net=P.map(()=>0);let my=0;
+ S.exp.forEach(e=>{const w=(e.w&&e.w.length?e.w:P.map((_,i)=>i)).filter(i=>i<n),sh=e.amt/w.length;net[e.by]+=e.amt;w.forEach(i=>{net[i]-=sh});if(w.includes(0))my+=sh});
  const cr=net.map((v,i)=>({i,v})).filter(x=>x.v>.005).sort((a,b)=>b.v-a.v),db=net.map((v,i)=>({i,v:-v})).filter(x=>x.v>.005).sort((a,b)=>b.v-a.v);
  const tr=[];let a=0,b=0;while(a<db.length&&b<cr.length){const m=Math.min(db[a].v,cr[b].v);if(m>.005)tr.push({f:db[a].i,t:cr[b].i,v:m});db[a].v-=m;cr[b].v-=m;if(db[a].v<.005)a++;if(cr[b].v<.005)b++}
- return{P,n,tot,sh,net,tr}}
+ return{P,n,tot,my,net,tr}}
 
 add('c6','D','Eres el capitán','Alguien tiene que reservar la casa y adelantar el dinero: por defecto es quien organiza, y se puede pasar el cargo. Si el plan depende de alguien (una despedida, un cumple), no se puede reservar hasta que esa persona confirme: los botones se apagan y dicen a quién se espera. La app no reserva: abre el proveedor y, al volver, pide anotar lo pagado.',S=>{const P=ppl(S),kn=S.key>=0?P[S.key+1]:'',wait=S.key>=0&&!S.keyok;
 const g=wait?'class="bp off" data-toast="Espera a que confirme '+kn+'"':'';return `${sb()}${tb()}${H('Eres el capitán','Tú reservas el alojamiento y el resto te paga su parte.')}
@@ -521,21 +524,23 @@ add('c11','D','Te piden ser capitán','Lo que ve la otra persona: qué implica (
 <div class="rev"><div class="r"><div><small>Tendrías que</small><b>Reservar la casa en Alfama</b></div></div><div class="r"><div><small>Adelantarías</small><b>252 € (42 € cada uno)</b></div></div><div class="r"><div><small>Te lo devolverían</small><b>Los otros 5, por Bizum</b></div></div></div>
 <div class="bot">${B('Acepto ser capitán',{c:'lime',act:'capaccept',go:'c6'})}${B('Prefiero que no',{c:'ghost',act:'toast:Se lo decimos con tacto a '+S.name.trim()})}</div>`);
 
-add('c7','D','Gastos del grupo','Un solo sitio para ver quién ha pagado qué y quién debe a quién. Se simplifican las deudas al mínimo de pagos (no «A paga a B que paga a C») y cada pago se marca como hecho. Las transferencias se hacen fuera (Bizum…): la app solo lleva la cuenta.',S=>{const x=settle(S);const me=0;const mine=x.net[me];
+add('c7','D','Gastos del grupo','Un solo sitio para ver quién ha pagado qué y quién debe a quién, durante todo el viaje: la casa, un taxi, una comida… Cada gasto se reparte solo entre quienes participaron. Se simplifican las deudas al mínimo de pagos (no «A paga a B que paga a C») y cada pago se marca como hecho. Las transferencias se hacen fuera (Bizum…): la app solo lleva la cuenta.',S=>{const x=settle(S);const me=0;const mine=x.net[me];
 const lines=S.exp.map(e=>`${e.t} ${eur(e.amt)} (${x.P[e.by]})`).join(' · ')||'Aún no hay gastos.';
 return `${sb()}${tb()}${H('Gastos del grupo')}
-${S.exp.length?`<div class="bign" style="margin:0">${eur(x.tot)}<small> en total · ${eur(x.sh)} cada uno</small></div>
+${S.exp.length?`<div class="bign" style="margin:0">${eur(x.tot)}<small> en total · tu parte ${eur(x.my)}</small></div>
 <p class="hnt" style="margin:2px 0 8px">${mine>.005?`<b>Te deben ${eur(mine)}</b>`:mine<-.005?`<b>Debes ${eur(-mine)}</b>`:'Estás en paz con todos'} · ${lines}</p>
 <div class="lab" style="margin:4px 0">Quién paga a quién</div>
 <div class="ppl">${x.tr.map((t,i)=>{const k=t.f+'>'+t.t,ok=S.paid[k];return `<div class="p">${av(COLORS[t.f%6],ini(x.P[t.f]),32)}<b style="font-size:.84rem">${t.f===me?'Tú':x.P[t.f]} <span style="opacity:.55;font-weight:600">→ ${t.t===me?'ti':x.P[t.t]}</span> · ${eur(t.v)}</b><button class="${ok?'tag ok':'mini'}" data-pay="${k}">${ok?'Pagado ✓':'Marcar pagado'}</button></div>`}).join('')||'<div class="p"><b>Todo cuadrado</b></div>'}</div>`:`<div class="state"><div class="big" style="--bg:var(--lime)">€</div><h2>Aún no hay gastos</h2><p>Anota la casa y cualquier gasto común: nosotros calculamos quién debe a quién.</p></div>`}
 <div class="bot">${B('Añadir gasto',{c:'lime',go:'c8',act:'newexp'})}</div>`});
 
-add('c8','D','Añadir gasto','Tres datos: qué, cuánto y quién lo ha pagado. Se reparte a partes iguales entre todos y se ve ya cuánto toca a cada uno. Desde «Ya lo he reservado» llega con la casa rellena.',S=>{const P=ppl(S),a=parseFloat(String(S.xa).replace(',','.'))||0;return `${sb()}${tb()}${H('Añadir gasto')}
+const xform=(S,title,sub,btn,go)=>{const P=ppl(S),a=parseFloat(String(S.xa).replace(',','.'))||0,w=P.map((_,i)=>i).filter(i=>!S.xex.includes(i));return `<div class="xf">${sb()}${tb()}${H(title,sub)}
 <label class="fld"><span>¿Qué es?</span><input data-bind="xt" type="text" placeholder="Casa, cena, taxi…" value="${S.xt}"></label>
 <label class="fld"><span>¿Cuánto? (€)</span><input data-bind="xa" type="text" inputmode="decimal" placeholder="0" value="${S.xa}"></label>
 <div class="lab">¿Quién ha pagado?</div><div class="chips">${P.map((n,i)=>`<button class="chip" data-xby="${i}" aria-pressed="${S.xby===i}">${i===0?'Yo':n}</button>`).join('')}</div>
-<p class="hnt">${a>0?`Se reparte entre los ${P.length}: <b>${eur(a/P.length)}</b> cada uno.`:'Se reparte a partes iguales entre todos.'}</p>
-<div class="bot">${B('Guardar gasto',{act:'saveexp',go:'c7',c:S.xt.trim()&&a>0?'lime':'off'})}</div>`});
+<div class="lab">¿Entre quién se reparte?</div><div class="chips">${P.map((n,i)=>`<button class="chip" data-xex="${i}" aria-pressed="${!S.xex.includes(i)}">${i===0?'Yo':n}</button>`).join('')}</div>
+<p class="hnt">${a>0?`Entre ${w.length}: <b>${eur(a/w.length)}</b> cada uno.`:`Entre ${w.length}, a partes iguales. Quita a quien no participó.`}</p>
+<div class="bot">${B(btn,{act:'saveexp',go,c:S.xt.trim()&&a>0?'lime':'off'})}</div></div>`};
+add('c8','D','Añadir gasto','Tres datos y una elección: qué, cuánto, quién pagó y entre quién se reparte (todos vienen marcados; se quita a quien no participó, por ejemplo en un taxi). Se ve ya cuánto toca a cada uno. Desde «Ya lo he reservado» llega con la casa rellena.',S=>xform(S,'Añadir gasto','','Guardar gasto','c7'));
 
 /* ---- E ---- */
 add('e1','E','Email mal escrito','Detecta el error típico (gmal.com), lo dice sin culpar y ofrece arreglarlo con un toque. El campo se marca en rojo pero se mantiene lo escrito.',S=>SCR.find(x=>x.id==='a2').render(S),{st:{emailErr:true,email:'ana@gmal.com'}});
@@ -554,9 +559,72 @@ add('e9','E','No encontramos tu cuenta','Si al iniciar sesión el email no exist
 add('e10','E','Falta la persona imprescindible','Si el plan depende de alguien y aún no ha confirmado, el capitán no puede reservar: los botones se apagan y se dice a quién se espera. Si esa persona dice que no, el plan se cancela para todos antes de gastar nada.',S=>SCR.find(x=>x.id==='c6').render(S),{st:{key:2,keyok:false}});
 
 /* ---------- estado ---------- */
-const INIT={email:'ana@email.com',emailErr:false,code:'',codeErr:false,name:'Ana',nameErr:false,color:C.coral,air:'MAD',near:true,type:'escapada',months:[1,2],nights:2,plan:'Escapada de las de siempre',resp:3,size:6,wk:['','','','','',''],showMiss:false,budget:150,nobud:false,exp:[],paid:{},xt:'',xa:'',xby:0,key:-1,keyok:false,cap:-1,notifEmail:true,notifPush:false,mode:'signup',acctErr:'',friends:[],newName:'',friendErr:'',gname:'',gother:false};
-const fresh=()=>({...INIT,months:[...INIT.months],wk:[...INIT.wk],friends:[...INIT.friends],exp:[],paid:{}});
-const DEMO={...INIT,code:'482917',wk:['y','n','y','m','n','y'],friends:['Lucía','Marta','Carla','Irene','Paula'],gname:'Marta',exp:[{t:'Casa',amt:252,by:0},{t:'Cena',amt:138,by:2}],paid:{},xt:'Casa',xa:'252',key:2,keyok:true,cap:1};
+
+/* ---- F · cena ---- */
+const DAYS=['Vie 11 dic','Sáb 12 dic','Jue 17 dic','Vie 18 dic','Sáb 19 dic','Dom 20 dic'];
+const CITIES=['Madrid','Barcelona','Valencia','Sevilla'],CUIS=['Española','Italiana','Japonesa','Mexicana','Cualquiera'],BARR=['Centro','Chamberí','Malasaña','Salamanca','Lavapiés'],DIET=['Vegetariano','Sin gluten','Sin marisco','Sin restricciones'];
+const PR=['Sin límite','€','€€','€€€'],PRT=['Sin límite de precio','Hasta 20 € por persona','De 20 a 40 € por persona','Más de 40 € por persona'];
+const RESTS=[['Casa Lola','Española','€€','26 €','9 min'],['Trattoria Nonna','Italiana','€€','24 €','12 min'],['Kōbō Ramen','Japonesa','€','17 €','7 min']];
+const nP=S=>S.friends.length?S.friends.length+1:6;
+const dayList=S=>(S.ddays.length?S.ddays:[1,3,4]).map(i=>DAYS[i]);
+const slotTxt=S=>S.dslot==='comida'?'Comida':'Cena';
+
+add('f1','F','¿Qué día os va?','Se proponen pocos días (hasta 4) para que cada uno solo tenga que decir sí o no. La franja (comida o cena) es un interruptor de dos opciones, sin horas exactas: la hora se decide al reservar.',S=>`${sb()}${tb({step:3,of:5})}${H('¿Qué días os van bien?','Elige hasta 4. Cada uno marcará los que puede.')}
+<div class="sgm" role="group" style="margin-bottom:12px"><button data-dslot="cena" aria-pressed="${S.dslot==='cena'}">Cena</button><button data-dslot="comida" aria-pressed="${S.dslot==='comida'}">Comida</button></div>
+<div class="chips">${DAYS.map((d,i)=>`<button class="chip" data-dday="${i}" aria-pressed="${S.ddays.includes(i)}">${d}</button>`).join('')}</div>
+<p class="hnt">${S.ddays.length?`<b>${S.ddays.length} ${S.ddays.length===1?'día':'días'}</b> propuestos.`:'Elige al menos un día.'}</p>
+<div class="bot">${B('Siguiente',{act:'ddays',go:'f2',c:S.ddays.length?'':'off'})}</div>`,{tip:'Quita todos los días y pulsa Siguiente.'});
+
+add('f2','F','Dónde y a qué precio','Ciudad, tipo de cocina y precio, todo con toques. El precio se explica en euros («Hasta 20 €»), no con símbolos sueltos, y «Sin límite» existe: no todo el mundo quiere poner tope. Cada amigo dirá después desde qué zona viene y se busca el punto medio.',S=>`${sb()}${tb({step:4,of:5})}${H('¿Dónde y a qué precio?')}
+<div class="lab" style="margin-top:0">Ciudad</div><div class="chips">${CITIES.map(c=>`<button class="chip" data-dcity="${c}" aria-pressed="${S.dcity===c}">${c}</button>`).join('')}</div>
+<div class="lab">Qué os apetece</div><div class="chips">${CUIS.map(c=>`<button class="chip" data-dcuis="${c}" aria-pressed="${S.dcuis.includes(c)}">${c}</button>`).join('')}</div>
+<div class="lab">Precio por persona</div><div class="sgm" role="group">${[1,2,3,0].map(v=>`<button data-dprice="${v}" aria-pressed="${S.dprice===v}">${PR[v]}</button>`).join('')}</div>
+<p class="hnt">${PRT[S.dprice]}.</p>
+<div class="bot">${B('Revisar',{go:'f3'})}</div>`);
+
+add('f3','F','Revisa y crea (cena)','Igual que en las escapadas: nada se envía hasta aquí y cada línea se puede editar. Al crear, se pasa por el enlace del grupo de siempre.',S=>`${sb()}${tb({step:5,of:5})}${H('Revisa y listo','Todavía no se envía nada a nadie.')}
+<div class="rev">
+<div class="r"><div><small>Con quién</small><b>${S.friends.length?S.friends.join(', '):'Tus amigos'} · ${S.friends.length+1} contándote</b></div><button class="ed" data-go="b1b">Editar</button></div>
+<div class="r"><div><small>${slotTxt(S)} · días</small><b>${dayList(S).join(' · ')}</b></div><button class="ed" data-go="f1">Editar</button></div>
+<div class="r"><div><small>Dónde</small><b>${S.dcity} · ${S.dcuis.length?S.dcuis.join(', '):'Cualquier cocina'}</b></div><button class="ed" data-go="f2">Editar</button></div>
+<div class="r"><div><small>Precio</small><b>${PR[S.dprice]==='Sin límite'?'Sin límite':PR[S.dprice]+' · '+PRT[S.dprice].replace(' por persona','')}</b></div><button class="ed" data-go="f2">Editar</button></div></div>
+<div class="bot">${B('Crear plan y conseguir enlace',{go:'b5',c:'lime'})}</div>`);
+
+add('f4','F','Marca los días','Lo que ve el invitado tras abrir el enlace y elegir su nombre (G1 y G2). Mismos tres botones que en las escapadas (Puedo, Quizá, No), pero solo con los días que propuso quien organiza.',S=>{const L=dayList(S),m=L.filter((_,i)=>!S.dw[i]).length;return `${sb()}${tb({step:1,of:3})}${H('¿Qué días puedes?',slotTxt(S)+' en '+S.dcity)}
+<div class="leg"><span class="y">Puedo</span><span class="m">Quizá, si hace falta</span><span class="n">No</span></div>
+${L.map((d,i)=>`<div class="wkr ${S.showMiss&&!S.dw[i]?'miss':''}"><b>${d}<small>${slotTxt(S)}</small></b><div class="o">${[['y','Sí'],['m','Quizá'],['n','No']].map(o=>`<button class="${o[0]}" data-dw="${i}:${o[0]}" aria-pressed="${S.dw[i]===o[0]}">${o[1]}</button>`).join('')}</div></div>`).join('')}
+<div class="cnt ${m===0?'good':S.showMiss?'bad':''}"><span>${m===0?'¡Todos marcados!':S.showMiss?`Te faltan ${m} por marcar`:`${L.length-m} de ${L.length} marcados`}</span></div>
+<div class="bot">${B('Siguiente',{act:'dwdone',go:'f5',c:m?'off':''})}</div>`},{tip:'Pulsa Siguiente sin marcar todos los días.'});
+
+add('f5','F','Desde qué zona','En vez de una dirección, se elige un barrio: es más rápido y no se comparte la casa de nadie. Con las zonas de todos se calcula el punto medio.',S=>`${sb()}${tb({step:2,of:3})}${H('¿Desde qué zona vienes?','Así buscamos un sitio que os pille a todos a mano.')}
+<div class="air tight" role="radiogroup">${BARR.map(b=>`<button data-dbar="${b}" aria-pressed="${S.dbar===b}"><span class="code">${b[0]}</span><span>${b}</span><span class="rd"></span></button>`).join('')}</div>
+<div class="bot">${B('Siguiente',{act:'dbarnext',go:'f6',c:S.dbar?'':'off'})}</div>`,{tip:'Pulsa Siguiente sin elegir zona.'});
+
+add('f6','F','Qué no puedes comer','Una pregunta que evita el error más incómodo: acabar en un sitio donde alguien no puede comer. Se elige entre cuatro opciones, y «Sin restricciones» viene explícita para que nadie la deje sin pensar.',S=>`${sb()}${tb({step:3,of:3})}${H('¿Algo que no puedas comer?','Descartamos los sitios donde no haya opciones para ti.')}
+<div class="chips">${DIET.map(d=>`<button class="chip" data-ddiet="${d}" aria-pressed="${S.ddiet.includes(d)}">${d}</button>`).join('')}</div>
+<p class="hnt">Puedes marcar más de una.</p>
+<div class="bot">${B('Enviar mi respuesta',{act:'ddietdone',go:'g7',c:S.ddiet.length?'':'off'})}</div>`,{tip:'Pulsa «Enviar mi respuesta» sin elegir nada.'});
+
+add('f7','F','¡Ya hay cena!','Mejor día, zona y tres sitios con precio, tipo y minutos de media. Se explica qué se ha tenido en cuenta (zonas, precio, restricciones). La recomendación viene elegida; se puede cambiar con un toque.',S=>`${sb()}<div class="hd" style="margin-top:14px"><h2>¡Ya hay cena!</h2><p>Con las respuestas de los ${nP(S)}, esto os encaja.</p></div>
+<div class="inv" style="margin-bottom:10px"><span class="mono" style="position:relative;z-index:1">${slotTxt(S).toUpperCase()} · ${S.dcity.toUpperCase()}</span><h3 style="position:relative;z-index:1">${dayList(S)[0]}</h3><div class="tags"><span>6 de 6 pueden</span><span>Zona: Malasaña</span></div></div>
+${RESTS.map((r,i)=>`<button class="opt" data-drest="${i}" aria-pressed="${S.drest===i}"><span class="oi" style="--c:${COLORS[i]}">${r[0][0]}</span><span><b>${r[0]}</b><small>${r[1]} · ${r[2]} · ~${r[3]} por persona · ${r[4]} de media</small></span></button>`).join('')}
+<div class="bot">${B('Reservar mesa',{c:'lime',go:'f8'})}</div>`);
+
+add('f8','F','Reserva la mesa','Igual que el alojamiento en las escapadas: reserva el capitán (quien organiza), y si el plan depende de una persona imprescindible, los botones esperan a que confirme. La app abre el restaurante; no reserva por su cuenta.',S=>{const P=ppl(S),wait=S.key>=0&&!S.keyok,kn=S.key>=0?P[S.key+1]:'',r=RESTS[S.drest],g=wait?`class="bp off" data-toast="Espera a que confirme ${kn}"`:'';return `${sb()}${tb()}${H('Reserva la mesa','Eres el capitán: reservas tú y luego se reparte la cuenta.')}
+<div class="rev"><div class="r"><div><small>Sitio</small><b>${r[0]} · ${r[1]}</b></div></div><div class="r"><div><small>Cuándo</small><b>${dayList(S)[0]} · ${S.dslot==='comida'?'14:30':'21:00'}</b></div></div><div class="r"><div><small>Mesa para</small><b>${nP(S)} personas</b></div></div></div>
+${S.key>=0?`<div class="ins" style="background:${wait?'#FFE6A8':'var(--lime)'}"><span>${wait?`Esperando a <b>${kn}</b>: sin su sí no se reserva nada.`:`<b>${kn}</b> ya ha confirmado. Podéis reservar.`}</span></div>`:'<p class="hnt">Reserva cuando todos hayan confirmado.</p>'}
+<div class="bot">${wait?`<button ${g}>Reservar en el restaurante</button><button ${g}>Ya está reservada</button>`:B('Reservar en el restaurante',{c:'lime',act:'toast:Demo: se abre la web del restaurante'})+B('Ya está reservada',{go:'f9'})}${L('Pasar el cargo de capitán','c9')}</div>`},{tip:'Mira que los botones se apagan si falta la persona imprescindible (pantalla E10, mismo comportamiento).'});
+
+add('f9','F','Mesa reservada','Cierra el plan con lo esencial en una tarjeta. No habla de dinero todavía: en una cena nadie adelanta nada, la cuenta se paga al final. Al día siguiente se pregunta quién la pagó (pantalla siguiente).',S=>{const r=RESTS[S.drest],cf=Array.from({length:14},(_,i)=>`<i style="left:${(i*37)%100}%;top:${(i*53)%30}px;width:${6+i%3*3}px;height:${10+i%4*3}px;background:${COLORS[i%6]};transform:rotate(${i*41}deg)"></i>`).join('');return `<div class="conf">${cf}</div>${sb()}<div class="ctr" style="margin-top:26px"><h2>¡Mesa reservada!</h2><p>${r[0]} · ${dayList(S)[0]} · ${nP(S)} personas</p></div><div style="height:14px"></div>
+<div class="ck done"><span class="bx"></span><div><b>Mesa confirmada</b><small>${r[0]} · ${S.dslot==='comida'?'14:30':'21:00'}</small></div></div>
+<div class="ck"><span class="bx"></span><div><b>Después de la cena</b><small>Te recordaremos anotar la cuenta</small></div><button class="mini" data-go="f10" data-act="prefill" data-pre="Cena">Ver cómo</button></div>
+<div class="bot">${B('Añadir al calendario',{c:'lime',act:'toast:Añadido a tu calendario'})}${L('Compartir con el grupo','f9','data-toast="Enlace copiado"')}</div>`});
+
+add('f10','F','La cuenta de la cena','Al día siguiente la app pregunta a quien reservó quién pagó la cuenta. Tres datos y se reparte entre quienes fueron (se quita a quien faltó). Luego lleva a «quién paga a quién», igual que en los viajes.',S=>xform(S,'La cuenta de la cena','¿Quién pagó y entre quién se reparte?','Guardar la cuenta','c7'),{tip:'Escribe un importe y quita a alguien del reparto.'});
+
+const INIT={email:'ana@email.com',emailErr:false,code:'',codeErr:false,name:'Ana',nameErr:false,color:C.coral,air:'MAD',near:true,type:'escapada',months:[1,2],nights:2,plan:'Escapada de las de siempre',resp:3,size:6,wk:['','','','','',''],showMiss:false,budget:150,nobud:false,exp:[],paid:{},xt:'',xa:'',xby:0,key:-1,keyok:false,cap:-1,xex:[],ddays:[],dslot:'cena',dcity:'Madrid',dcuis:[],dprice:2,dw:[],dbar:'',ddiet:[],drest:0,notifEmail:true,notifPush:false,mode:'signup',acctErr:'',friends:[],newName:'',friendErr:'',gname:'',gother:false};
+const fresh=()=>({...INIT,months:[...INIT.months],wk:[...INIT.wk],friends:[...INIT.friends],exp:[],paid:{},ddays:[],dcuis:[],dw:[],ddiet:[],xex:[]});
+const DEMO={...INIT,code:'482917',wk:['y','n','y','m','n','y'],friends:['Lucía','Marta','Carla','Irene','Paula'],gname:'Marta',exp:[{t:'Casa',amt:252,by:0},{t:'Cena',amt:138,by:2}],paid:{},xt:'Casa',xa:'252',key:2,keyok:true,cap:1,ddays:[1,3,4],dw:['y','m','y'],dbar:'Malasaña',ddiet:['Sin restricciones'],dcuis:['Española','Italiana']};
 let S=fresh();
 let cur='a1',hist=[];
 const byId=id=>SCR.find(x=>x.id===id);
@@ -584,7 +652,7 @@ const KNOWN=['marta@email.com'];
 function addFriend(n){n=(n||'').trim();if(!n){S.friendErr='Escribe un nombre.';return false}if(S.friends.some(f=>f.toLowerCase()===n.toLowerCase())){S.friendErr='Ya has añadido a '+S.friends.find(f=>f.toLowerCase()===n.toLowerCase())+'.';return false}if(S.friends.length>=19){S.friendErr='Máximo 20 personas.';return false}S.friends.push(n[0].toUpperCase()+n.slice(1));S.friendErr='';S.newName='';return true}
 
 dev.addEventListener('click',e=>{
-  const t=e.target.closest('[data-go],[data-back],[data-act],[data-color],[data-air],[data-type],[data-month],[data-nights],[data-resp],[data-size],[data-wk],[data-bud],[data-bmode],[data-pay],[data-xby],[data-key],[data-cpick],[data-tg],[data-toast],[data-rm],[data-sug],[data-gpick],[data-gother]');
+  const t=e.target.closest('[data-go],[data-back],[data-act],[data-color],[data-air],[data-type],[data-month],[data-nights],[data-resp],[data-size],[data-wk],[data-bud],[data-bmode],[data-pay],[data-xby],[data-xex],[data-dday],[data-dslot],[data-dcity],[data-dcuis],[data-dprice],[data-dw],[data-dbar],[data-ddiet],[data-drest],[data-key],[data-cpick],[data-tg],[data-toast],[data-rm],[data-sug],[data-gpick],[data-gother]');
   if(!t)return;const d=t.dataset;
   if('back' in d)return back();
   if(d.color){S.color=d.color;return rerender()}
@@ -595,9 +663,20 @@ dev.addEventListener('click',e=>{
   if(d.resp){S.resp=+d.resp;return rerender()}
   if(d.size){S.size=Math.max(2,Math.min(20,S.size+ +d.size));return rerender()}
   if(d.wk){const [i,v]=d.wk.split(':');S.wk[+i]=v;return rerender()}
+  const tgl=(a,v)=>a.includes(v)?a.filter(x=>x!==v):[...a,v];
+  if(d.dday!==undefined){const i=+d.dday;if(!S.ddays.includes(i)&&S.ddays.length>=4)return toast('Máximo 4 días');S.ddays=tgl(S.ddays,i).sort((a,b)=>a-b);return rerender()}
+  if(d.dslot){S.dslot=d.dslot;return rerender()}
+  if(d.dcity){S.dcity=d.dcity;return rerender()}
+  if(d.dcuis){S.dcuis=d.dcuis==='Cualquiera'?(S.dcuis.includes('Cualquiera')?[]:['Cualquiera']):tgl(S.dcuis.filter(x=>x!=='Cualquiera'),d.dcuis);return rerender()}
+  if(d.dprice!==undefined){S.dprice=+d.dprice;return rerender()}
+  if(d.dw){const [i,v]=d.dw.split(':');S.dw=[...S.dw];S.dw[+i]=v;return rerender()}
+  if(d.dbar){S.dbar=d.dbar;return rerender()}
+  if(d.ddiet){S.ddiet=d.ddiet==='Sin restricciones'?(S.ddiet.includes(d.ddiet)?[]:[d.ddiet]):tgl(S.ddiet.filter(x=>x!=='Sin restricciones'),d.ddiet);return rerender()}
+  if(d.drest!==undefined){S.drest=+d.drest;return rerender()}
   if(d.cpick!==undefined){S.cap=S.cap===+d.cpick?-1:+d.cpick;return rerender()}
   if(d.key!==undefined){S.key=S.key===+d.key?-1:+d.key;return rerender()}
   if(d.pay){S.paid={...S.paid,[d.pay]:!S.paid[d.pay]};return rerender()}
+  if(d.xex!==undefined){const i=+d.xex;const n=ppl(S).length;S.xex=S.xex.includes(i)?S.xex.filter(v=>v!==i):[...S.xex,i];if(S.xex.length>=n)S.xex=S.xex.filter(v=>v!==i);return rerender()}
   if(d.xby!==undefined){S.xby=+d.xby;return rerender()}
   if(d.bmode){S.nobud=d.bmode==='free';return rerender()}
   if(d.bud){S.budget=+d.bud;return rerender()}
@@ -625,12 +704,16 @@ dev.addEventListener('click',e=>{
     if(a==='contacts'){['Lucía','Marta','Carla','Irene','Paula'].forEach(addFriend);S.friendErr='';rerender();return toast('5 contactos añadidos')}
     if(a==='friends'){if(!S.friends.length){S.friendErr='Añade al menos a una persona para seguir.';return rerender()}S.friendErr='';return go(d.go)}
     if(a==='gnext'){if(!S.gname.trim()){S.nameErr=true;return rerender()}S.nameErr=false;return go(d.go)}
+    if(a==='ddays'){if(!S.ddays.length)return toast('Elige al menos un día');return go(d.go)}
+    if(a==='dwdone'){const L=dayList(S);if(L.some((_,i)=>!S.dw[i])){S.showMiss=true;return rerender()}S.showMiss=false;return go(d.go)}
+    if(a==='dbarnext'){if(!S.dbar)return toast('Elige tu zona');return go(d.go)}
+    if(a==='ddietdone'){if(!S.ddiet.length)return toast('Elige una opción');return go(d.go)}
     if(a==='capaccept'){S.cap=-1;toast('Ahora eres el capitán');return go(d.go)}
     if(a==='capsend'){if(S.cap<0)return toast('Elige a alguien');return go(d.go)}
     if(a==='capcancel'){S.cap=-1;return go(d.go)}
-    if(a==='prefill'){S.xt='Casa';S.xa='252';S.xby=0;return go(d.go)}
-    if(a==='newexp'){S.xt='';S.xa='';S.xby=0;return go(d.go)}
-    if(a==='saveexp'){const v=parseFloat(String(S.xa).replace(',','.'))||0;if(!S.xt.trim()||v<=0){S.nameErr=true;return toast('Pon qué es y cuánto')}S.exp=[...S.exp,{t:S.xt.trim(),amt:v,by:S.xby}];S.paid={};return go(d.go)}
+    if(a==='prefill'){S.xt=d.pre||'Casa';S.xa=d.pre?'':'252';S.xby=0;S.xex=[];return go(d.go)}
+    if(a==='newexp'){S.xt='';S.xa='';S.xby=0;S.xex=[];return go(d.go)}
+    if(a==='saveexp'){const v=parseFloat(String(S.xa).replace(',','.'))||0;if(!S.xt.trim()||v<=0){S.nameErr=true;return toast('Pon qué es y cuánto')}const P=ppl(S);S.exp=[...S.exp,{t:S.xt.trim(),amt:v,by:S.xby,w:P.map((_,i)=>i).filter(i=>!S.xex.includes(i))}];S.xex=[];S.paid={};return go(d.go)}
     if(a==='copy')return toast('Enlace copiado');
     if(a==='wa')return toast('Demo: se abriría WhatsApp con el mensaje');
     if(a==='remind')return toast('Recordatorio enviado a Paula');
