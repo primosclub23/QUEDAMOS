@@ -150,3 +150,4 @@ El servidor de vista previa de la app no pudo arrancar desde la carpeta `Desktop
 - El secreto del invitado se guarda en `localStorage` (`quedamos:<token>`); si `submit_response` dice que no puede comprobar quién es, se borra y vuelve a elegir nombre.
 - `answers` = `{days:{AAAA-MM-DD:'si'|'qz'|'no'}, budget:number|null}`. Solo fechas y presupuesto: aeropuerto, vuelos, restaurantes, capitán y gastos siguen solo en el prototipo.
 - Verificado: carga sin errores; enlace falso → «Enlace no válido» (RPC real); sin sesión → pide entrar. NO verificado: crear plan, claim y responder con datos reales (requiere sesión por código de email).
+- Lección permisos: este proyecto Supabase NO concede permisos automáticos a tablas nuevas (error 42501 «permission denied for table»). Cada migración con tablas debe incluir su GRANT a `authenticated` (el RLS por sí solo no basta). Corregido en 20261207120000_grants_authenticated.sql tras la primera prueba real.
