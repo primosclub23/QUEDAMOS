@@ -173,7 +173,7 @@ async function guest(keepMsg){
   let chosenHtml = '';
   if (ch && !isTrip){
     const pl = ch.place;
-    chosenHtml = `<h2>📍 ${plan.kind === 'cena' ? 'Restaurante elegido' : 'Fecha fijada'}: ${esc(ch.name)}</h2><p>${fmt(ch.date)}${ch.slot ? ' · ' + esc(ch.slot) : ''} · ${N} personas</p>
+    chosenHtml = `<h2>📍 ${plan.kind === 'cena' ? 'Restaurante elegido: ' + esc(ch.name) : 'Fecha fijada: ' + fmt(ch.date) + (ch.slot ? ' · ' + esc(ch.slot) : '')}</h2><p>${plan.kind === 'cena' ? fmt(ch.date) : esc(ch.name)} · ${N} personas</p>
       ${pl ? (keyBlock ? `<div class="card"><small>${lockMsg}</small></div>` : `<div class="card"><b>${esc(pl.name)}</b><br><small>${esc((pl.cats || []).map(catEs).join(' · '))}${pl.address ? '<br>' + esc(pl.address) : ''}</small>
         <div class="row" style="margin:10px 0 0">${pl.tel ? `<a href="tel:${esc(pl.tel)}" style="flex:1"><button class="sec" style="margin:0">📞 Llamar</button></a>` : ''}${pl.website ? `<a href="${esc(pl.website)}" target="_blank" rel="noopener nofollow" style="flex:1"><button class="sec" style="margin:0">Web ↗</button></a>` : ''}<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pl.name + ' ' + (pl.address || ''))}" target="_blank" rel="noopener" style="flex:1"><button class="sec" style="margin:0">Mapa ↗</button></a></div></div>
         <p><small>El precio no lo conocemos: se confirma al reservar. Reserva el capitán.</small></p>`) : ''}`;
