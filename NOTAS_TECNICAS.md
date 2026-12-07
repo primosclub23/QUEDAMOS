@@ -208,3 +208,9 @@ El servidor de vista previa de la app no pudo arrancar desde la carpeta `Desktop
 - Verificado con un cliente simulado (stub de Supabase y de la función): formulario del organizador (alternar días/zona/cocina), formulario del invitado con restricciones y su prefill, resultados con restaurantes y vista con restaurante elegido, sin errores de consola. NO verificado contra Foursquare real hasta que se cargue el secreto, ni el flujo con sesión real.
 - Pendiente: zona justa según dónde está cada persona (hoy se usa el centro de la zona), «otro plan» en el flujo real.
 - Cenas verificadas con Foursquare real (2026-12-07): 8 italianos del centro de Madrid, sin precio; algunos sin dirección/web y alguno con dirección dudosa (datos de Foursquare). Categorías traducidas al español con `catEs` (mapa corto, el resto se muestra tal cual); «1 puede/pueden» corregido.
+
+## Otro plan en el flujo real (2026-12-07)
+
+- Crear «Otro plan»: nombre (con atajos Cumpleaños / Comida / Fiesta / Plan de finde), franja (`settings.slot`: Todo el día/Mañana/Tarde/Noche) y los próximos 14 días. Los invitados marcan días y tope opcional; el organizador ve el resultado por fecha y pulsa «Fijar esta fecha» (`settings.chosen = {name, date, slot, cap}`). Todos ven «Fecha fijada», y debajo capitán y gastos (textos adaptados).
+- Con esto los tres tipos (escapada, cena, otro plan) están en el flujo real. Verificado con cliente simulado (organizador, invitado, fecha fijada, formulario con atajos) sin errores de consola; sin probar con sesión real.
+- Pendiente general: revisar condiciones de Foursquare sobre guardar el restaurante elegido, política de privacidad/RGPD, zona justa por persona, enlace de la landing hacia la app real, app nativa.

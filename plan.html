@@ -92,13 +92,16 @@ async function organizer(){
       <select id="zone">${ZONES.map(z => `<option>${z}</option>`).join('')}</select>
       <select id="cuisine"><option value="">Cualquier cocina</option>${CUISINES.map(c => `<option>${c}</option>`).join('')}</select></div>
     <h2>¿Qué días proponéis?</h2>
+    <div id="g-otro" hidden><h2>¿Qué plan es?</h2><div class="row" style="flex-wrap:wrap;justify-content:flex-start">${['Cumpleaños','Comida','Fiesta','Plan de finde'].map(n => `<button type="button" class="sec" style="width:auto;margin:0 0 6px;padding:8px 12px" data-name="${n}">${n}</button>`).join('')}</div>
+      <select id="slot"><option>Todo el día</option><option>Mañana</option><option>Tarde</option><option>Noche</option></select></div>
     <div id="g-sat">${weekends().map(d => `<label class="chk"><input type="checkbox" value="${d}" checked> sábado ${fmt(d)}</label>`).join('')}</div>
     <div id="g-days" hidden>${nextDays().map(d => `<label class="chk"><input type="checkbox" value="${d}"${[5,6].includes(new Date(d + 'T12:00:00').getDay()) ? ' checked' : ''}> ${fmt(d)}</label>`).join('')}</div>
     <button id="go" style="margin-top:10px">Crear y conseguir enlace</button>
     <button class="sec" id="out">Cerrar sesión</button>
     ${mine ? '<h2>Tus planes</h2>' + mine : ''}`;
   document.getElementById('out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
-  document.getElementById('kind').onchange = e => { const c = e.target.value === 'cena'; document.getElementById('g-cena').hidden = !c; document.getElementById('g-days').hidden = !c; document.getElementById('g-sat').hidden = c; };
+  document.getElementById('kind').onchange = e => { const k = e.target.value; document.getElementById('g-cena').hidden = k !== 'cena'; document.getElementById('g-otro').hidden = k !== 'otro'; document.getElementById('g-days').hidden = k === 'escapada'; document.getElementById('g-sat').hidden = k !== 'escapada'; };
+  app.querySelectorAll('[data-name]').forEach(b => b.onclick = () => { document.getElementById('name').value = b.dataset.name; });
   document.getElementById('go').onclick = async () => {
     const name = val('name'), me = val('me');
     const friends = val('friends').split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
@@ -108,7 +111,7 @@ async function organizer(){
     if (!dates.length) return say('Marca al menos un día.');
     if (new Set(friends.concat(me).map(s => s.toLowerCase())).size !== friends.length + 1) return say('Hay nombres repetidos.');
     say('Creando…', true);
-    const { data, error } = await sb.rpc('create_plan', { p_kind: val('kind'), p_name: name, p_settings: val('kind') === 'cena' ? { dates, zone: val('zone'), cuisine: val('cuisine') } : { dates }, p_organizer_name: me, p_friends: friends });
+    const { data, error } = await sb.rpc('create_plan', { p_kind: val('kind'), p_name: name, p_settings: val('kind') === 'cena' ? { dates, zone: val('zone'), cuisine: val('cuisine') } : val('kind') === 'otro' ? { dates, slot: val('slot') } : { dates }, p_organizer_name: me, p_friends: friends });
     if (error) return err(error);
     location.href = '?t=' + data.link_token;
   };
@@ -135,7 +138,7 @@ async function guest(keepMsg){
   let prev = null;
   if (me){ const r = await sb.rpc('get_my_response', { p_token: token, p_member_id: me.member_id, p_secret: me.secret }); prev = r.data; }
   const answered = plan.members.filter(m => m.answered).length;
-  const head = `<h1>${esc(plan.name)}</h1><p>${KINDS[plan.kind]} · ${answered} de ${plan.members.length} han respondido</p>
+  const head = `<h1>${esc(plan.name)}</h1><p>${KINDS[plan.kind]}${plan.kind === 'otro' && plan.settings.slot ? ' · ' + esc(plan.settings.slot) : ''} · ${answered} de ${plan.members.length} han respondido</p>
     <div class="bar"><i style="width:${Math.round(100 * answered / plan.members.length)}%"></i></div>`;
 
   const keyM = plan.members.find(m => m.id === plan.key_member_id), keyBlock = !!(keyM && plan.key_status !== 'confirmed');
@@ -170,7 +173,7 @@ async function guest(keepMsg){
   let chosenHtml = '';
   if (ch && !isTrip){
     const pl = ch.place;
-    chosenHtml = `<h2>📍 ${plan.kind === 'cena' ? 'Restaurante elegido' : 'Plan elegido'}: ${esc(ch.name)}</h2><p>${fmt(ch.date)} · ${N} personas</p>
+    chosenHtml = `<h2>📍 ${plan.kind === 'cena' ? 'Restaurante elegido' : 'Fecha fijada'}: ${esc(ch.name)}</h2><p>${fmt(ch.date)}${ch.slot ? ' · ' + esc(ch.slot) : ''} · ${N} personas</p>
       ${pl ? (keyBlock ? `<div class="card"><small>${lockMsg}</small></div>` : `<div class="card"><b>${esc(pl.name)}</b><br><small>${esc((pl.cats || []).map(catEs).join(' · '))}${pl.address ? '<br>' + esc(pl.address) : ''}</small>
         <div class="row" style="margin:10px 0 0">${pl.tel ? `<a href="tel:${esc(pl.tel)}" style="flex:1"><button class="sec" style="margin:0">📞 Llamar</button></a>` : ''}${pl.website ? `<a href="${esc(pl.website)}" target="_blank" rel="noopener nofollow" style="flex:1"><button class="sec" style="margin:0">Web ↗</button></a>` : ''}<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pl.name + ' ' + (pl.address || ''))}" target="_blank" rel="noopener" style="flex:1"><button class="sec" style="margin:0">Mapa ↗</button></a></div></div>
         <p><small>El precio no lo conocemos: se confirma al reservar. Reserva el capitán.</small></p>`) : ''}`;
@@ -197,12 +200,12 @@ async function guest(keepMsg){
     const marks = Object.fromEntries((plan.settlements || []).map(x => [x.from + '|' + x.to, { paid: x.paid, cents: x.amount_cents }]));
     const exps = plan.expenses || [], { transfers } = settle(plan.members, exps, marks);
     const total = exps.reduce((a, e) => a + e.amount_cents, 0);
-    moneyHtml = `<h2>👑 Capitán</h2><div class="card"><b>${nm(cap)}</b><br><small>${isTrip ? 'Reserva el vuelo y el alojamiento' : 'Reserva la mesa'} y adelanta el dinero. Luego se reparte aquí.</small>
+    moneyHtml = `<h2>👑 Capitán</h2><div class="card"><b>${nm(cap)}</b><br><small>${isTrip ? 'Reserva el vuelo y el alojamiento' : plan.kind === 'cena' ? 'Reserva la mesa' : 'Organiza lo que haga falta'} y adelanta el dinero. Luego se reparte aquí.</small>
       ${pend ? `<br><small>⏳ Pendiente de que ${nm(pend)} acepte el relevo.</small>` : ''}
       ${me && pend === me.member_id ? `<div class="row" style="margin:10px 0 0"><button style="margin:0" id="cap-yes">Acepto ser capitán</button><button class="sec" style="margin:0" id="cap-no">Prefiero que no</button></div>` : ''}
       ${iCap && !pend ? `<select id="cap-to" style="margin:10px 0 6px"><option value="">Pasar el cargo a…</option>${plan.members.filter(m => m.id !== cap).map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select><button class="sec" id="cap-ask" style="margin:0">Pedir relevo</button><small>El cargo solo cambia si esa persona acepta.</small>` : ''}
       ${iCap && pend ? `<button class="sec" id="cap-cancel" style="margin:10px 0 0">Cancelar la petición</button>` : ''}</div>
-      <h2>💶 Gastos</h2><p><small>${isTrip ? 'Anota lo que se paga durante el viaje.' : 'Anota la cuenta cuando acabéis.'} El dinero se mueve fuera de la app (Bizum, efectivo…): aquí solo se apunta y se calcula quién debe a quién.</small></p>
+      <h2>💶 Gastos</h2><p><small>${isTrip ? 'Anota lo que se paga durante el viaje.' : plan.kind === 'cena' ? 'Anota la cuenta cuando acabéis.' : 'Anota lo que se paga para el plan.'} El dinero se mueve fuera de la app (Bizum, efectivo…): aquí solo se apunta y se calcula quién debe a quién.</small></p>
       ${exps.map(e => `<div class="card"><b>${esc(e.title)}</b> · ${eur(e.amount_cents)}<br><small>Pagó ${nm(e.paid_by)} · entre ${e.split_among.length} (${eur(e.amount_cents / e.split_among.length)} c/u)</small>
         ${(me && e.paid_by === me.member_id) || owner ? `<div><button class="sec" style="width:auto;margin:8px 0 0;padding:6px 12px" data-rmexp="${e.id}">Quitar</button></div>` : ''}</div>`).join('') || '<p>Todavía no hay gastos.</p>'}
       ${exps.length ? `<p><small>Total gastado: <b>${eur(total)}</b></small></p>` : ''}
@@ -318,9 +321,15 @@ async function guest(keepMsg){
     const byO = {}; rs.forEach(m => { const o = m.responses.answers.origin; if (o) (byO[o] = byO[o] || []).push(m.name); });
     const originsHtml = Object.keys(byO).length ? `<h2>Salidas</h2>` + Object.entries(byO).map(([o, ns]) => `<div class="card">✈️ <b>${esc(airName(o))}</b><br><small>${esc(ns.join(', '))}</small></div>`).join('') : '';
     document.getElementById('results').innerHTML = rs.length
-      ? originsHtml + `<h2>Resultado hasta ahora</h2>` + rows.map(r => `<div class="card"${r === best && best.si.length ? ' style="outline:2px solid var(--lime)"' : ''}><b>${fmt(r.d)}</b> · ${r.si.length} ${r.si.length === 1 ? 'puede' : 'pueden'}${r.qz.length ? ` + ${r.qz.length} quizá` : ''}${r === best && best.si.length ? ' · ⭐ mejor opción' : ''}<br><small>${r.si.length ? 'Puede: ' + esc(r.si.join(', ')) : 'Nadie puede seguro'}${r.qz.length ? '<br>Quizá: ' + esc(r.qz.join(', ')) : ''}</small></div>`).join('')
+      ? originsHtml + `<h2>Resultado hasta ahora</h2>` + rows.map(r => `<div class="card"${r === best && best.si.length ? ' style="outline:2px solid var(--lime)"' : ''}><b>${fmt(r.d)}</b> · ${r.si.length} ${r.si.length === 1 ? 'puede' : 'pueden'}${r.qz.length ? ` + ${r.qz.length} quizá` : ''}${r === best && best.si.length ? ' · ⭐ mejor opción' : ''}<br><small>${r.si.length ? 'Puede: ' + esc(r.si.join(', ')) : 'Nadie puede seguro'}${r.qz.length ? '<br>Quizá: ' + esc(r.qz.join(', ')) : ''}</small>${plan.kind === 'otro' ? (plan.settings.chosen && plan.settings.chosen.date === r.d ? '<br><small>📌 Fecha fijada</small>' : `<button class="sec" style="margin:10px 0 0" data-fix="${r.d}">Fijar esta fecha</button>`) : ''}</div>`).join('')
         + `<p>Tope del grupo: ${caps.length ? Math.min(...caps) + ' € por persona (el más bajo)' : 'sin límite'}</p>`
       : '<p>Aún no ha respondido nadie.</p>';
+    app.querySelectorAll('[data-fix]').forEach(b => b.onclick = async () => {
+      const chosen = { name: plan.name, date: b.dataset.fix, slot: plan.settings.slot || null, cap: caps.length ? Math.min(...caps) : null };
+      const { error } = await sb.from('plans').update({ settings: { ...plan.settings, chosen } }).eq('id', owner.id);
+      if (error) return err(error);
+      say('Fecha fijada ✅ Tus amigos ya la ven.', true); guest(true);
+    });
     const diets = {}; rs.forEach(m => ((m.responses.answers.diet) || []).forEach(d => { diets[d] = (diets[d] || 0) + 1; }));
     if (plan.kind === 'cena' && best && best.si.length) dinnerIdeas(plan, best.d, caps.length ? Math.min(...caps) : null, owner.id, keyBlock ? lockMsg : '', diets);
     if (isTrip && Object.keys(byO).length && best && best.si.length) flightIdeas(byO, best.d, caps.length ? Math.min(...caps) : null, plan, owner.id, keyBlock ? lockMsg : '');
