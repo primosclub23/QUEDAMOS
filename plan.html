@@ -171,7 +171,7 @@ async function guest(keepMsg){
   if (ch && !isTrip){
     const pl = ch.place;
     chosenHtml = `<h2>📍 ${plan.kind === 'cena' ? 'Restaurante elegido' : 'Plan elegido'}: ${esc(ch.name)}</h2><p>${fmt(ch.date)} · ${N} personas</p>
-      ${pl ? (keyBlock ? `<div class="card"><small>${lockMsg}</small></div>` : `<div class="card"><b>${esc(pl.name)}</b><br><small>${esc((pl.cats || []).join(' · '))}${pl.address ? '<br>' + esc(pl.address) : ''}</small>
+      ${pl ? (keyBlock ? `<div class="card"><small>${lockMsg}</small></div>` : `<div class="card"><b>${esc(pl.name)}</b><br><small>${esc((pl.cats || []).map(catEs).join(' · '))}${pl.address ? '<br>' + esc(pl.address) : ''}</small>
         <div class="row" style="margin:10px 0 0">${pl.tel ? `<a href="tel:${esc(pl.tel)}" style="flex:1"><button class="sec" style="margin:0">📞 Llamar</button></a>` : ''}${pl.website ? `<a href="${esc(pl.website)}" target="_blank" rel="noopener nofollow" style="flex:1"><button class="sec" style="margin:0">Web ↗</button></a>` : ''}<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pl.name + ' ' + (pl.address || ''))}" target="_blank" rel="noopener" style="flex:1"><button class="sec" style="margin:0">Mapa ↗</button></a></div></div>
         <p><small>El precio no lo conocemos: se confirma al reservar. Reserva el capitán.</small></p>`) : ''}`;
   } else if (ch){
@@ -318,7 +318,7 @@ async function guest(keepMsg){
     const byO = {}; rs.forEach(m => { const o = m.responses.answers.origin; if (o) (byO[o] = byO[o] || []).push(m.name); });
     const originsHtml = Object.keys(byO).length ? `<h2>Salidas</h2>` + Object.entries(byO).map(([o, ns]) => `<div class="card">✈️ <b>${esc(airName(o))}</b><br><small>${esc(ns.join(', '))}</small></div>`).join('') : '';
     document.getElementById('results').innerHTML = rs.length
-      ? originsHtml + `<h2>Resultado hasta ahora</h2>` + rows.map(r => `<div class="card"${r === best && best.si.length ? ' style="outline:2px solid var(--lime)"' : ''}><b>${fmt(r.d)}</b> · ${r.si.length} pueden${r.qz.length ? ` + ${r.qz.length} quizá` : ''}${r === best && best.si.length ? ' · ⭐ mejor opción' : ''}<br><small>${r.si.length ? 'Puede: ' + esc(r.si.join(', ')) : 'Nadie puede seguro'}${r.qz.length ? '<br>Quizá: ' + esc(r.qz.join(', ')) : ''}</small></div>`).join('')
+      ? originsHtml + `<h2>Resultado hasta ahora</h2>` + rows.map(r => `<div class="card"${r === best && best.si.length ? ' style="outline:2px solid var(--lime)"' : ''}><b>${fmt(r.d)}</b> · ${r.si.length} ${r.si.length === 1 ? 'puede' : 'pueden'}${r.qz.length ? ` + ${r.qz.length} quizá` : ''}${r === best && best.si.length ? ' · ⭐ mejor opción' : ''}<br><small>${r.si.length ? 'Puede: ' + esc(r.si.join(', ')) : 'Nadie puede seguro'}${r.qz.length ? '<br>Quizá: ' + esc(r.qz.join(', ')) : ''}</small></div>`).join('')
         + `<p>Tope del grupo: ${caps.length ? Math.min(...caps) + ' € por persona (el más bajo)' : 'sin límite'}</p>`
       : '<p>Aún no ha respondido nadie.</p>';
     const diets = {}; rs.forEach(m => ((m.responses.answers.diet) || []).forEach(d => { diets[d] = (diets[d] || 0) + 1; }));
@@ -349,6 +349,8 @@ function settle(members, expenses, marks){
 }
 const MARKER = '818326'; // ID de afiliado de Travelpayouts (público)
 const flightUrl = l => l ? 'https://www.aviasales.com' + l + (l.includes('?') ? '&' : '?') + 'marker=' + MARKER : null;
+const CATES = { 'Italian':'Italiana','Pizzeria':'Pizzería','Pizza':'Pizza','Restaurant':'Restaurante','Spanish':'Española','Japanese':'Japonesa','Sushi':'Sushi','Mexican':'Mexicana','Tapas':'Tapas','Burger':'Hamburguesería','Asian':'Asiática','Mediterranean':'Mediterránea','Vegetarian / Vegan':'Vegetariana','Vegetarian':'Vegetariana','Vegan':'Vegana','Bar':'Bar','Café':'Cafetería','Coffee Shop':'Cafetería','Ice Cream':'Heladería','Steakhouse':'Asador','Seafood':'Marisquería','Chinese':'China','Indian':'India','Thai':'Tailandesa','Greek':'Griega','French':'Francesa','Wine Bar':'Bar de vinos','Bakery':'Panadería','Fast Food':'Comida rápida','Sandwich':'Bocadillos','Gastropub':'Gastropub','Cocktail Bar':'Coctelería','Tapas Bar':'Bar de tapas','Middle Eastern':'Oriente Medio','Lebanese':'Libanesa','Korean':'Coreana','Peruvian':'Peruana','Argentinian':'Argentina','American':'Americana','Brewery':'Cervecería','Pub':'Pub','Diner':'Diner','Dessert':'Postres','Salad':'Ensaladas' };
+const catEs = c => { const k = String(c || '').replace(/ Restaurant$/, ''); return CATES[k] || CATES[c] || c; };
 async function dinnerIdeas(plan, bestDate, cap, planId, lock, diets){
   const box = document.createElement('div');
   box.innerHTML = '<h2>🍽️ Restaurantes</h2><p>Buscando…</p>';
@@ -363,7 +365,7 @@ async function dinnerIdeas(plan, bestDate, cap, planId, lock, diets){
     const places = (j.places || []).slice(0, 8);
     const dietTxt = Object.entries(diets).map(([d, n]) => `${n} ${d.toLowerCase()}`).join(', ');
     box.innerHTML = '<h2>🍽️ Restaurantes</h2>' + (dietTxt ? `<p>Restricciones del grupo: <b>${esc(dietTxt)}</b>. Mira la carta antes de elegir.</p>` : '')
-      + (places.length ? places.map((p, i) => `<div class="card"><b>${esc(p.name)}</b>${st.chosen && st.chosen.place && st.chosen.place.name === p.name ? ' ✅ elegido' : ''}<br><small>${esc((p.cats || []).join(' · '))}${p.address ? ' · ' + esc(p.address) : ''}${p.distance != null ? ' · a ' + p.distance + ' m del centro de la zona' : ''}</small>
+      + (places.length ? places.map((p, i) => `<div class="card"><b>${esc(p.name)}</b>${st.chosen && st.chosen.place && st.chosen.place.name === p.name ? ' ✅ elegido' : ''}<br><small>${esc((p.cats || []).map(catEs).join(' · '))}${p.address ? ' · ' + esc(p.address) : ''}${p.distance != null ? ' · a ' + p.distance + ' m del centro de la zona' : ''}</small>
           ${lock ? '' : `<div class="row" style="margin:8px 0 0">${p.website ? `<a href="${esc(p.website)}" target="_blank" rel="noopener nofollow" style="flex:1"><button class="sec" style="margin:0">Web ↗</button></a>` : ''}</div>`}
           <button class="sec" style="margin:8px 0 0" data-rest="${i}">Elegir este restaurante</button></div>`).join('')
         + `<p><small>Sin precio: el plan no lo conoce. ${cap != null ? `El tope más bajo del grupo es ${cap} € por persona: elegid algo que encaje y confirmad la carta al reservar.` : 'Confirmad la carta al reservar.'}</small></p>`
