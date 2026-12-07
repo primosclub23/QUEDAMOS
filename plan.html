@@ -82,7 +82,7 @@ function nextDays(n = 14){
   for (let i = 0; i < n; i++){ out.push(d.toISOString().slice(0,10)); d.setDate(d.getDate() + 1); }
   return out;
 }
-const ZONES = ['Madrid/Centro','Madrid/Chamberí','Madrid/Malasaña','Madrid/Salamanca','Madrid/Lavapiés','Tarragona/Rambla Nova','Tarragona/Part Alta','Tarragona/Serrallo','Barcelona','Valencia','Sevilla'];
+const ZONES = ['Madrid/Centro','Madrid/Chamberí','Madrid/Malasaña','Madrid/Salamanca','Madrid/Lavapiés','Tarragona/Rambla Nova','Tarragona/Part Alta','Barcelona','Valencia','Sevilla'];
 const CUISINES = ['Española','Italiana','Japonesa','Mexicana','Asiática','Americana','Mediterránea','Vegetariana','Pizza'];
 const DIETS = ['Vegetariano','Vegano','Sin gluten','Sin lactosa','Alergia a frutos secos','Halal'];
 async function organizer(){
