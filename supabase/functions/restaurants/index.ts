@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
 
   const [lat, lon] = ZONES[zone];
   const q = new URLSearchParams({
-    ll: `${lat},${lon}`, radius: "1500", fsq_category_ids: "4d4b7105d754a06374d81259", limit: "30",
+    ll: `${lat},${lon}`, radius: "1200", fsq_category_ids: "4d4b7105d754a06374d81259", sort: "DISTANCE", limit: "30",
     fields: "fsq_place_id,name,categories,location,website,tel,distance",
   });
   if (CUISINES[cuisine]) q.set("query", CUISINES[cuisine]);
