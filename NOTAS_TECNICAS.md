@@ -133,3 +133,4 @@ El servidor de vista previa de la app no pudo arrancar desde la carpeta `Desktop
 - Despliegue: `.github/workflows/supabase.yml` ejecuta `supabase db push` en cada push a `main` que toque `supabase/`. Secretos de GitHub (los pone la persona en Settings > Secrets > Actions): `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`.
 - Verificado: sintaxis SQL/plpgsql con pglast (39 sentencias, 4 funciones plpgsql). **No ejecutado contra Postgres real** (sin Docker): el primer `db push` en CI es la primera prueba real. Nunca editar el esquema en el panel; todo por migraciones.
 - Lección CI: la CLI de Supabase actual apunta por defecto a la base LOCAL; en Actions hay que usar `supabase db push --remote` (sin ello falla con ECONNREFUSED 127.0.0.1:54322).
+- CI: en no interactivo `db push --remote` exige `--yes` para confirmar.

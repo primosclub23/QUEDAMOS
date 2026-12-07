@@ -29,4 +29,4 @@ jobs:
       - name: Ver migraciones pendientes
         run: supabase db push --remote --dry-run
       - name: Aplicar migraciones
-        run: supabase db push --remote
+        run: supabase db push --remote --yes
